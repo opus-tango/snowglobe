@@ -88,7 +88,7 @@ describe("renderSkyDiagramSvg", () => {
   it("renders accessible sky SVG with compass markers, horizon, and sun/moon indicators", () => {
     const svg = renderSkyDiagramSvg(sampleAstronomy);
     assert.ok(svg.includes('role="img"'));
-    assert.ok(svg.includes("HORIZON"));
+    assert.ok(svg.includes(">horizon<"));
     assert.ok(svg.includes(">Sun<"));
     assert.ok(svg.includes(">Moon<"));
     assert.ok(svg.includes("25.3 degrees altitude"));

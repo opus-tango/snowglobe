@@ -64,23 +64,23 @@ const WEATHER_BG_CLASSES = [
 ] as const;
 
 const SEASON_LABELS: Record<SeasonTag, { label: string; accent: string }> = {
-  spring: { label: "Spring", accent: "text-emerald-300" },
-  summer: { label: "Summer", accent: "text-amber-300" },
-  autumn: { label: "Autumn", accent: "text-orange-300" },
-  winter: { label: "Winter", accent: "text-cyan-200" },
+  spring: { label: "Spring", accent: "text-[#3f7d4e]" },
+  summer: { label: "Summer", accent: "text-[#986100]" },
+  autumn: { label: "Autumn", accent: "text-[#a4522a]" },
+  winter: { label: "Winter", accent: "text-[#2f6c8c]" },
 };
 
 const WEATHER_ICONS: Record<WeatherCategory, string> = {
-  "clear-day": `<svg class="h-14 w-14 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5" fill="currentColor" fill-opacity="0.2"/><path d="M12 2.5v2"/><path d="M12 19.5v2"/><path d="m5.28 5.28 1.41 1.41"/><path d="m17.31 17.31 1.41 1.41"/><path d="M2.5 12h2"/><path d="M19.5 12h2"/><path d="m5.28 18.72 1.41-1.41"/><path d="m17.31 6.69 1.41-1.41"/></svg>`,
-  "clear-night": `<svg class="h-14 w-14 text-indigo-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.5 6.5 0 0 0 11 11Z" fill="currentColor" fill-opacity="0.2"/></svg>`,
-  "partly-cloudy-day": `<svg class="h-14 w-14 text-sky-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v1.5" class="text-amber-300"/><path d="m6.2 5.2 1.1 1.1" class="text-amber-300"/><path d="m17.8 5.2-1.1 1.1" class="text-amber-300"/><path d="M15.8 10.5a4 4 0 0 0-7.5-1.3" class="text-amber-300"/><path d="M7 19h10.5a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 11a4 4 0 0 0-1.2 8Z" fill="currentColor" fill-opacity="0.18"/></svg>`,
-  "partly-cloudy-night": `<svg class="h-14 w-14 text-indigo-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 10.5A4.5 4.5 0 0 1 12.2 5a4.5 4.5 0 0 0 5.3 5.5Z"/><path d="M7 19h10.5a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 11a4 4 0 0 0-1.2 8Z" fill="currentColor" fill-opacity="0.18"/></svg>`,
-  cloudy: `<svg class="h-14 w-14 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18.5h11a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.4 9.2 4.5 4.5 0 0 0 6.5 18.5Z" fill="currentColor" fill-opacity="0.2"/></svg>`,
-  fog: `<svg class="h-14 w-14 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 13h11a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 5a4 4 0 0 0-1.7 8Z" fill="currentColor" fill-opacity="0.16"/><path d="M4 16.5h16"/><path d="M6 20h12"/></svg>`,
-  drizzle: `<svg class="h-14 w-14 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 14h11a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 6a4 4 0 0 0-1.7 8Z" fill="currentColor" fill-opacity="0.18"/><path d="M8.5 17.5v1.5"/><path d="M12 18.5V20"/><path d="M15.5 17.5v1.5"/></svg>`,
-  rain: `<svg class="h-14 w-14 text-blue-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 14h11a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 6a4 4 0 0 0-1.7 8Z" fill="currentColor" fill-opacity="0.18"/><path d="m8.5 17-1 3.5"/><path d="m12.5 17-1 3.5"/><path d="m16.5 17-1 3.5"/></svg>`,
-  snow: `<svg class="h-14 w-14 text-cyan-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 14h11a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 6a4 4 0 0 0-1.7 8Z" fill="currentColor" fill-opacity="0.18"/><circle cx="8.5" cy="18" r="0.9" fill="currentColor"/><circle cx="12" cy="19.5" r="0.9" fill="currentColor"/><circle cx="15.5" cy="18" r="0.9" fill="currentColor"/></svg>`,
-  thunderstorm: `<svg class="h-14 w-14 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 14h11a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 6a4 4 0 0 0-1.7 8Z" class="text-slate-200" fill="currentColor" fill-opacity="0.18"/><path d="M13 13.5 9.8 18h3l-1.3 4 4.2-5.5h-3L13 13.5Z" fill="currentColor" fill-opacity="0.3"/></svg>`,
+  "clear-day": `<svg class="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5" fill="currentColor" fill-opacity="0.2"/><path d="M12 2.5v2"/><path d="M12 19.5v2"/><path d="m5.28 5.28 1.41 1.41"/><path d="m17.31 17.31 1.41 1.41"/><path d="M2.5 12h2"/><path d="M19.5 12h2"/><path d="m5.28 18.72 1.41-1.41"/><path d="m17.31 6.69 1.41-1.41"/></svg>`,
+  "clear-night": `<svg class="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.5 6.5 0 0 0 11 11Z" fill="currentColor" fill-opacity="0.2"/></svg>`,
+  "partly-cloudy-day": `<svg class="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v1.5"/><path d="m6.2 5.2 1.1 1.1"/><path d="m17.8 5.2-1.1 1.1"/><path d="M15.8 10.5a4 4 0 0 0-7.5-1.3"/><path d="M7 19h10.5a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 11a4 4 0 0 0-1.2 8Z" fill="currentColor" fill-opacity="0.18"/></svg>`,
+  "partly-cloudy-night": `<svg class="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 10.5A4.5 4.5 0 0 1 12.2 5a4.5 4.5 0 0 0 5.3 5.5Z"/><path d="M7 19h10.5a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 11a4 4 0 0 0-1.2 8Z" fill="currentColor" fill-opacity="0.18"/></svg>`,
+  cloudy: `<svg class="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18.5h11a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.4 9.2 4.5 4.5 0 0 0 6.5 18.5Z" fill="currentColor" fill-opacity="0.2"/></svg>`,
+  fog: `<svg class="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 13h11a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 5a4 4 0 0 0-1.7 8Z" fill="currentColor" fill-opacity="0.16"/><path d="M4 16.5h16"/><path d="M6 20h12"/></svg>`,
+  drizzle: `<svg class="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 14h11a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 6a4 4 0 0 0-1.7 8Z" fill="currentColor" fill-opacity="0.18"/><path d="M8.5 17.5v1.5"/><path d="M12 18.5V20"/><path d="M15.5 17.5v1.5"/></svg>`,
+  rain: `<svg class="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 14h11a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 6a4 4 0 0 0-1.7 8Z" fill="currentColor" fill-opacity="0.18"/><path d="m8.5 17-1 3.5"/><path d="m12.5 17-1 3.5"/><path d="m16.5 17-1 3.5"/></svg>`,
+  snow: `<svg class="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 14h11a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 6a4 4 0 0 0-1.7 8Z" fill="currentColor" fill-opacity="0.18"/><circle cx="8.5" cy="18" r="0.9" fill="currentColor"/><circle cx="12" cy="19.5" r="0.9" fill="currentColor"/><circle cx="15.5" cy="18" r="0.9" fill="currentColor"/></svg>`,
+  thunderstorm: `<svg class="h-14 w-14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 14h11a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8.2 6a4 4 0 0 0-1.7 8Z" fill="currentColor" fill-opacity="0.18"/><path d="M13 13.5 9.8 18h3l-1.3 4 4.2-5.5h-3L13 13.5Z" fill="currentColor" fill-opacity="0.3"/></svg>`,
 };
 
 function getElement<T extends Element>(id: string): T {
@@ -334,8 +334,8 @@ function applySegmentedState(
   btn: HTMLButtonElement,
   active: boolean,
 ): void {
-  const activeClasses = ["bg-sky-500", "text-slate-950"];
-  const inactiveClasses = ["text-slate-300", "hover:text-white"];
+  const activeClasses = ["bg-ink", "text-snow"];
+  const inactiveClasses = ["text-ink-soft", "hover:text-ink"];
   btn.setAttribute("aria-pressed", String(active));
   btn.classList.remove(...activeClasses, ...inactiveClasses);
   btn.classList.add(...(active ? activeClasses : inactiveClasses));
@@ -353,30 +353,30 @@ function renderModeButtons(): void {
 
 function renderOverlayToggle(open: boolean): void {
   overlayToggleBtn.setAttribute("aria-pressed", String(open));
-  overlayToggleBtn.textContent = open ? "Overlay On" : "Overlay Off";
+  overlayToggleBtn.textContent = open ? "Overlay on" : "Overlay off";
 
   overlaySplitGroup.classList.remove(
-    "border-sky-400/50",
-    "bg-sky-500/20",
-    "border-white/10",
-    "bg-white/5",
+    "border-berry/50",
+    "bg-berry-wash",
+    "border-rime",
+    "bg-white",
   );
-  overlayToggleBtn.classList.remove("text-sky-200", "text-slate-300");
+  overlayToggleBtn.classList.remove("text-berry-deep", "text-ink-soft");
   overlayScreensBtn.classList.remove(
-    "border-sky-400/30",
-    "text-sky-200",
-    "border-white/10",
-    "text-slate-300",
+    "border-berry/30",
+    "text-berry-deep",
+    "border-rime",
+    "text-ink-soft",
   );
 
   if (open) {
-    overlaySplitGroup.classList.add("border-sky-400/50", "bg-sky-500/20");
-    overlayToggleBtn.classList.add("text-sky-200");
-    overlayScreensBtn.classList.add("border-sky-400/30", "text-sky-200");
+    overlaySplitGroup.classList.add("border-berry/50", "bg-berry-wash");
+    overlayToggleBtn.classList.add("text-berry-deep");
+    overlayScreensBtn.classList.add("border-berry/30", "text-berry-deep");
   } else {
-    overlaySplitGroup.classList.add("border-white/10", "bg-white/5");
-    overlayToggleBtn.classList.add("text-slate-300");
-    overlayScreensBtn.classList.add("border-white/10", "text-slate-300");
+    overlaySplitGroup.classList.add("border-rime", "bg-white");
+    overlayToggleBtn.classList.add("text-ink-soft");
+    overlayScreensBtn.classList.add("border-rime", "text-ink-soft");
   }
 }
 
@@ -393,17 +393,17 @@ function applyQuickScreenButtonState(
 ): void {
   btn.setAttribute("aria-pressed", String(active));
   btn.classList.remove(
-    "border-sky-400/50",
-    "bg-sky-500/20",
-    "text-sky-100",
-    "border-white/10",
-    "bg-white/5",
-    "text-slate-300",
+    "border-ink",
+    "bg-ink",
+    "text-snow",
+    "border-rime",
+    "text-ink",
+    "hover:border-ink",
   );
   if (active) {
-    btn.classList.add("border-sky-400/50", "bg-sky-500/20", "text-sky-100");
+    btn.classList.add("border-ink", "bg-ink", "text-snow");
   } else {
-    btn.classList.add("border-white/10", "bg-white/5", "text-slate-300");
+    btn.classList.add("border-rime", "text-ink", "hover:border-ink");
   }
 }
 
@@ -450,14 +450,14 @@ function renderOverlayScreensLayoutSvg(state: OverlayScreensState): void {
     rect.setAttribute("rx", "4");
     rect.setAttribute("stroke-width", isSelected ? "1.5" : "1");
     if (isActive) {
-      rect.setAttribute("fill", "rgba(56, 189, 248, 0.24)");
-      rect.setAttribute("stroke", "rgba(56, 189, 248, 0.85)");
+      rect.setAttribute("fill", "#1d2b36");
+      rect.setAttribute("stroke", "#1d2b36");
     } else if (isSelected) {
-      rect.setAttribute("fill", "rgba(56, 189, 248, 0.12)");
-      rect.setAttribute("stroke", "rgba(56, 189, 248, 0.45)");
+      rect.setAttribute("fill", "#ffffff");
+      rect.setAttribute("stroke", "#1d2b36");
     } else {
-      rect.setAttribute("fill", "rgba(255, 255, 255, 0.04)");
-      rect.setAttribute("stroke", "rgba(255, 255, 255, 0.18)");
+      rect.setAttribute("fill", "#ffffff");
+      rect.setAttribute("stroke", "#c9d4dc");
     }
 
     const label = document.createElementNS(SVG_NS, "text");
@@ -468,7 +468,7 @@ function renderOverlayScreensLayoutSvg(state: OverlayScreensState): void {
     label.setAttribute("font-weight", "600");
     label.setAttribute(
       "fill",
-      isSelected ? "#e0f2fe" : "rgba(148, 163, 184, 0.9)",
+      isActive ? "#f3f6f8" : isSelected ? "#1d2b36" : "#566773",
     );
     label.textContent = String(item.index);
 
@@ -479,7 +479,7 @@ function renderOverlayScreensLayoutSvg(state: OverlayScreensState): void {
       dot.setAttribute("cx", String(item.x + item.width - 5));
       dot.setAttribute("cy", String(item.y + 5));
       dot.setAttribute("r", "2");
-      dot.setAttribute("fill", isSelected ? "#38bdf8" : "#94a3b8");
+      dot.setAttribute("fill", isActive ? "#e7a0b3" : "#a3324f");
       group.appendChild(dot);
     }
 
@@ -520,25 +520,15 @@ function renderOverlayScreensState(state: OverlayScreensState): void {
 
   overlayScreensStatusPill.textContent = state.open ? "Active" : "Off";
   overlayScreensStatusPill.classList.remove(
-    "border-sky-400/40",
-    "bg-sky-400/15",
-    "text-sky-200",
-    "border-white/10",
-    "bg-white/5",
-    "text-slate-300",
+    "bg-berry-wash",
+    "text-berry-deep",
+    "bg-frost",
+    "text-ink-soft",
   );
   if (state.open) {
-    overlayScreensStatusPill.classList.add(
-      "border-sky-400/40",
-      "bg-sky-400/15",
-      "text-sky-200",
-    );
+    overlayScreensStatusPill.classList.add("bg-berry-wash", "text-berry-deep");
   } else {
-    overlayScreensStatusPill.classList.add(
-      "border-white/10",
-      "bg-white/5",
-      "text-slate-300",
-    );
+    overlayScreensStatusPill.classList.add("bg-frost", "text-ink-soft");
   }
 
   applyQuickScreenButtonState(
@@ -564,7 +554,7 @@ function renderOverlayScreensState(state: OverlayScreensState): void {
 
   if (state.screens.length === 0) {
     const emptyMsg = document.createElement("p");
-    emptyMsg.className = "px-1 py-2 text-center text-xs text-slate-400";
+    emptyMsg.className = "px-1 py-2 text-center text-sm text-ink-soft";
     emptyMsg.textContent = "No displays detected.";
     overlayScreensList.appendChild(emptyMsg);
     return;
@@ -578,15 +568,14 @@ function renderOverlayScreensState(state: OverlayScreensState): void {
     row.type = "button";
     row.setAttribute("role", "checkbox");
     row.setAttribute("aria-checked", String(isSelected));
-    row.className = isSelected
-      ? "flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-sky-400/40 bg-sky-500/10 px-2.5 py-2 text-left transition hover:border-sky-400/60 hover:bg-sky-500/15"
-      : "flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-white/10 bg-slate-950/40 px-2.5 py-2 text-left transition hover:border-white/25 hover:bg-white/[0.06]";
+    row.className =
+      "flex w-full cursor-pointer items-center gap-3 rounded-sm px-2 py-2 text-left transition-colors hover:bg-frost";
 
     const checkbox = document.createElement("span");
     checkbox.setAttribute("aria-hidden", "true");
     checkbox.className = isSelected
-      ? "flex h-4 w-4 shrink-0 items-center justify-center rounded border border-sky-400 bg-sky-500 text-slate-950"
-      : "flex h-4 w-4 shrink-0 items-center justify-center rounded border border-white/25 bg-slate-900/80";
+      ? "flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border border-ink bg-ink text-snow"
+      : "flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border border-ink-soft/60 bg-white";
     if (isSelected) {
       checkbox.innerHTML = `<svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
     }
@@ -598,13 +587,12 @@ function renderOverlayScreensState(state: OverlayScreensState): void {
     titleRow.className = "flex items-center gap-1.5";
 
     const indexPill = document.createElement("span");
-    indexPill.className = isSelected
-      ? "inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded bg-sky-400/20 px-1 text-[10px] font-semibold tabular-nums text-sky-200"
-      : "inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded bg-white/10 px-1 text-[10px] font-semibold tabular-nums text-slate-400";
+    indexPill.className =
+      "shrink-0 text-sm font-semibold tabular-nums text-ink-soft";
     indexPill.textContent = String(screenInfo.index);
 
     const nameEl = document.createElement("span");
-    nameEl.className = "truncate text-xs font-medium text-white";
+    nameEl.className = "truncate text-sm font-medium text-ink";
     nameEl.textContent = screenInfo.label;
 
     titleRow.append(indexPill, nameEl);
@@ -612,13 +600,13 @@ function renderOverlayScreensState(state: OverlayScreensState): void {
     if (screenInfo.isPrimary) {
       const primaryBadge = document.createElement("span");
       primaryBadge.className =
-        "shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-slate-300";
+        "shrink-0 rounded-sm bg-frost px-1.5 text-xs text-ink-soft";
       primaryBadge.textContent = "Primary";
       titleRow.appendChild(primaryBadge);
     }
 
     const meta = document.createElement("span");
-    meta.className = "mt-0.5 block text-[11px] tabular-nums text-slate-400";
+    meta.className = "block text-xs tabular-nums text-ink-soft";
     meta.textContent = `${screenInfo.pixelWidth} × ${screenInfo.pixelHeight}`;
 
     body.append(titleRow, meta);
@@ -626,10 +614,10 @@ function renderOverlayScreensState(state: OverlayScreensState): void {
     const statusDot = document.createElement("span");
     statusDot.setAttribute("aria-hidden", "true");
     statusDot.className = isActive
-      ? "h-2 w-2 shrink-0 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]"
+      ? "h-2 w-2 shrink-0 rounded-full bg-berry"
       : isSelected
-        ? "h-2 w-2 shrink-0 rounded-full bg-sky-400/35"
-        : "h-2 w-2 shrink-0 rounded-full bg-white/10";
+        ? "h-2 w-2 shrink-0 rounded-full border border-berry"
+        : "h-2 w-2 shrink-0 rounded-full bg-rime";
 
     row.append(checkbox, body, statusDot);
     row.addEventListener("click", () => {
@@ -681,13 +669,13 @@ function setPresetFeedback(
   if (!message) {
     presetFeedback.textContent = "";
     presetFeedback.classList.add("hidden");
-    presetFeedback.classList.remove("text-rose-300", "text-sky-300");
+    presetFeedback.classList.remove("text-berry-deep", "text-ink-soft");
     return;
   }
   presetFeedback.textContent = message;
-  presetFeedback.classList.remove("hidden", "text-rose-300", "text-sky-300");
+  presetFeedback.classList.remove("hidden", "text-berry-deep", "text-ink-soft");
   presetFeedback.classList.add(
-    tone === "error" ? "text-rose-300" : "text-sky-300",
+    tone === "error" ? "text-berry-deep" : "text-ink-soft",
   );
 }
 
@@ -695,7 +683,7 @@ function setLoading(loading: boolean): void {
   isLoading = loading;
   zipSubmit.disabled = loading;
   refreshBtn.disabled = loading;
-  zipSubmit.textContent = loading ? "Loading…" : "Check";
+  zipSubmit.textContent = loading ? "Loading…" : "Show weather";
 
   if (loading && currentMode === "live") {
     refreshIcon.classList.add("animate-spin");
@@ -715,15 +703,13 @@ function applyHorizonBadge(
   isAboveHorizon: boolean,
   aboveClasses: readonly string[],
 ): void {
-  const belowClasses = ["border-white/10", "bg-white/5", "text-slate-400"];
+  const belowClasses = ["bg-frost", "text-ink-soft"];
   badge.textContent = isAboveHorizon ? "Above horizon" : "Below horizon";
   badge.classList.remove(
-    "border-amber-400/30",
-    "bg-amber-400/10",
-    "text-amber-200",
-    "border-indigo-300/30",
-    "bg-indigo-400/15",
-    "text-indigo-200",
+    "bg-sun-wash",
+    "text-sun",
+    "bg-moon-wash",
+    "text-moon",
     ...belowClasses,
   );
   badge.classList.add(...(isAboveHorizon ? aboveClasses : belowClasses));
@@ -741,19 +727,18 @@ function renderAstronomy(data: WeatherData, isCustom: boolean): void {
   skyDiagramEl.innerHTML = renderSkyDiagramSvg(astronomy);
 
   applyHorizonBadge(sunStatusBadgeEl, sun.isAboveHorizon, [
-    "border-amber-400/30",
-    "bg-amber-400/10",
-    "text-amber-200",
+    "bg-sun-wash",
+    "text-sun",
   ]);
   sunAltitudeEl.textContent = formatAltitude(sun.altitudeDeg);
   sunAzimuthEl.textContent = formatAzimuth(sun.azimuthDeg, sun.azimuthCompass);
 
   if (isCustom) {
     sunTimesRowEl.classList.add("hidden");
-    sunTimesRowEl.classList.remove("flex");
+    sunTimesRowEl.classList.remove("grid");
   } else {
     sunTimesRowEl.classList.remove("hidden");
-    sunTimesRowEl.classList.add("flex");
+    sunTimesRowEl.classList.add("grid");
     if (sun.alwaysUp) {
       sunSunriseEl.textContent = "Always up";
       sunSunsetEl.textContent = "—";
@@ -772,12 +757,11 @@ function renderAstronomy(data: WeatherData, isCustom: boolean): void {
     24,
   );
   const illumPercent = Math.round(moon.illuminationFraction * 100);
-  moonPhaseLabelEl.textContent = `${moon.phaseLabel} · ${illumPercent}%`;
+  moonPhaseLabelEl.textContent = `${moon.phaseLabel}, ${illumPercent}% lit`;
 
   applyHorizonBadge(moonStatusBadgeEl, moon.isAboveHorizon, [
-    "border-indigo-300/30",
-    "bg-indigo-400/15",
-    "text-indigo-200",
+    "bg-moon-wash",
+    "text-moon",
   ]);
   moonAltitudeEl.textContent = formatAltitude(moon.altitudeDeg);
   moonAzimuthEl.textContent = formatAzimuth(
@@ -787,10 +771,10 @@ function renderAstronomy(data: WeatherData, isCustom: boolean): void {
 
   if (isCustom) {
     moonTimesRowEl.classList.add("hidden");
-    moonTimesRowEl.classList.remove("flex");
+    moonTimesRowEl.classList.remove("grid");
   } else {
     moonTimesRowEl.classList.remove("hidden");
-    moonTimesRowEl.classList.add("flex");
+    moonTimesRowEl.classList.add("grid");
     if (moon.alwaysUp) {
       moonRiseEl.textContent = "Always up";
       moonSetEl.textContent = "—";
@@ -813,7 +797,7 @@ function renderWeather(data: WeatherData, isCustom: boolean): void {
     ? location.city
     : formatLocationTitle(location.city, location.state, location.zip);
   observationTimeEl.textContent = isCustom
-    ? "Simulated conditions · No API request"
+    ? "Simulated conditions"
     : formatObservationTime(current.observedAt, current.timezoneAbbreviation);
 
   tempValueEl.textContent = String(
@@ -934,19 +918,19 @@ function renderPresetsList(): void {
     btn.type = "button";
     btn.setAttribute("aria-pressed", String(isActive));
     btn.className = isActive
-      ? "flex cursor-pointer flex-col items-start rounded-xl border border-sky-400/60 bg-sky-400/15 px-3 py-2 text-left transition"
-      : "flex cursor-pointer flex-col items-start rounded-xl border border-white/10 bg-slate-950/35 px-3 py-2 text-left transition hover:border-white/25 hover:bg-white/[0.08]";
+      ? "flex cursor-pointer flex-col items-start rounded-sm border border-ink bg-frost px-3 py-2.5 text-left shadow-[inset_0_0_0_1px_var(--color-ink)]"
+      : "flex cursor-pointer flex-col items-start rounded-sm border border-rime px-3 py-2.5 text-left transition-colors hover:border-ink";
 
     if (preset.season) {
       const seasonMeta = SEASON_LABELS[preset.season];
       const tag = document.createElement("span");
-      tag.className = `text-[10px] font-semibold uppercase tracking-wider ${seasonMeta.accent}`;
+      tag.className = `text-xs font-semibold ${seasonMeta.accent}`;
       tag.textContent = seasonMeta.label;
       btn.appendChild(tag);
     }
 
     const title = document.createElement("span");
-    title.className = "mt-0.5 text-xs font-medium text-white";
+    title.className = "mt-0.5 text-sm font-medium text-ink";
     title.textContent = preset.name;
     btn.appendChild(title);
 
@@ -971,14 +955,14 @@ function renderPresetsList(): void {
       const isActive = preset.id === activeId;
       const chip = document.createElement("div");
       chip.className = isActive
-        ? "inline-flex items-center overflow-hidden rounded-full border border-sky-400/60 bg-sky-400/15 text-xs text-white"
-        : "inline-flex items-center overflow-hidden rounded-full border border-white/10 bg-slate-950/40 text-xs text-slate-200 transition hover:border-white/25";
+        ? "inline-flex items-center overflow-hidden rounded-sm border border-ink bg-ink text-sm text-snow"
+        : "inline-flex items-center overflow-hidden rounded-sm border border-rime text-sm text-ink transition-colors hover:border-ink";
 
       const selectBtn = document.createElement("button");
       selectBtn.type = "button";
       selectBtn.setAttribute("aria-pressed", String(isActive));
       selectBtn.className =
-        "cursor-pointer py-1 pl-3 pr-2 font-medium transition hover:text-white";
+        "cursor-pointer py-1 pl-3 pr-2 font-medium";
       selectBtn.textContent = preset.name;
       selectBtn.addEventListener("click", () => {
         applyPreset(preset);
@@ -989,7 +973,7 @@ function renderPresetsList(): void {
       deleteBtn.setAttribute("aria-label", `Delete preset ${preset.name}`);
       deleteBtn.title = `Delete ${preset.name}`;
       deleteBtn.className =
-        "cursor-pointer border-l border-white/10 px-2 py-1 text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-200";
+        "cursor-pointer border-l border-current/20 px-2 py-1 opacity-70 transition-colors hover:bg-berry hover:text-snow hover:opacity-100";
       deleteBtn.textContent = "×";
       deleteBtn.addEventListener("click", () => {
         handleDeletePreset(preset);
@@ -1219,7 +1203,7 @@ function applyMode(mode: WeatherMode, fetchIfNeeded = true): void {
 
     headerSubtitle.textContent = "Custom simulated conditions";
     appFooter.textContent =
-      "Custom conditions mode · Local simulation (no API requests)";
+      "Custom mode runs locally and makes no network requests";
     zipForm.classList.add("hidden");
     zipForm.classList.remove("flex");
     emptyState.classList.add("hidden");
@@ -1235,8 +1219,7 @@ function applyMode(mode: WeatherMode, fetchIfNeeded = true): void {
   }
 
   headerSubtitle.textContent = "Local conditions by ZIP code";
-  appFooter.textContent =
-    "Weather data provided by Open-Meteo · No API key required";
+  appFooter.textContent = "Weather data from Open-Meteo";
   zipForm.classList.remove("hidden");
   zipForm.classList.add("flex");
   refreshBtn.classList.remove("hidden");

@@ -1,147 +1,205 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Young Serif";
+  src: url("../assets/fonts/young-serif-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Red Hat Text";
+  src: url("../assets/fonts/red-hat-text-var.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: "Red Hat Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Young Serif", Georgia, serif;
+
+  --color-snow: #f3f6f8;
+  --color-frost: #e3eaef;
+  --color-rime: #c9d4dc;
+  --color-ink: #1d2b36;
+  --color-ink-soft: #566773;
+  --color-berry: #a3324f;
+  --color-berry-deep: #7c1f37;
+  --color-berry-wash: #f6e4e9;
+  --color-sun: #8a5a00;
+  --color-sun-wash: #f7ebcb;
+  --color-moon: #3b4a7a;
+  --color-moon-wash: #e3e6f4;
+}
+
+@theme inline {
+  --color-dome-ink: var(--dome-ink);
+  --color-dome-soft: var(--dome-soft);
+}
+
 @layer base {
-  body {
-    transition: background 400ms ease;
+  :focus-visible {
+    outline: 2px solid var(--color-berry);
+    outline-offset: 2px;
   }
 }
 
+/* The body's weather class only sets the sky inside the globe; the page stays snow. */
 .weather-bg-default {
-  background: radial-gradient(
-      circle at 50% 0%,
-      rgba(56, 189, 248, 0.14),
-      transparent 55%
-    ),
-    #020617;
+  --dome-top: #d4dee6;
+  --dome-bottom: #eef3f6;
+  --dome-ink: #1d2b36;
+  --dome-soft: #4a5b68;
 }
 
 .weather-bg-clear-day {
-  background: radial-gradient(
-      circle at 50% 0%,
-      rgba(251, 191, 36, 0.18),
-      transparent 55%
-    ),
-    radial-gradient(circle at 80% 90%, rgba(14, 165, 233, 0.16), transparent 50%),
-    #081326;
+  --dome-top: #8fc3e8;
+  --dome-bottom: #e6f2fa;
+  --dome-ink: #13283a;
+  --dome-soft: #36536b;
 }
 
 .weather-bg-clear-night {
-  background: radial-gradient(
-      circle at 50% 0%,
-      rgba(99, 102, 241, 0.2),
-      transparent 55%
-    ),
-    #030712;
+  --dome-top: #10173a;
+  --dome-bottom: #36447a;
+  --dome-ink: #f2f4fb;
+  --dome-soft: #b8c1e2;
 }
 
 .weather-bg-partly-cloudy-day {
-  background: radial-gradient(
-      circle at 50% 0%,
-      rgba(125, 211, 252, 0.18),
-      transparent 55%
-    ),
-    #0b1526;
+  --dome-top: #a9c6dc;
+  --dome-bottom: #ebf1f5;
+  --dome-ink: #172838;
+  --dome-soft: #3d5466;
 }
 
 .weather-bg-partly-cloudy-night {
-  background: radial-gradient(
-      circle at 50% 0%,
-      rgba(129, 140, 248, 0.16),
-      transparent 55%
-    ),
-    #070d1d;
+  --dome-top: #1b2340;
+  --dome-bottom: #49536f;
+  --dome-ink: #f1f3f8;
+  --dome-soft: #c0c7da;
 }
 
 .weather-bg-cloudy,
 .weather-bg-fog {
-  background: radial-gradient(
-      circle at 50% 0%,
-      rgba(148, 163, 184, 0.18),
-      transparent 55%
-    ),
-    #0c1322;
+  --dome-top: #aab4bd;
+  --dome-bottom: #e6eaed;
+  --dome-ink: #1b252d;
+  --dome-soft: #414e58;
 }
 
 .weather-bg-drizzle,
 .weather-bg-rain {
-  background: radial-gradient(
-      circle at 50% 0%,
-      rgba(59, 130, 246, 0.2),
-      transparent 55%
-    ),
-    #07101f;
+  --dome-top: #8aa0b2;
+  --dome-bottom: #d5dee5;
+  --dome-ink: #111e29;
+  --dome-soft: #2f4251;
 }
 
 .weather-bg-snow {
-  background: radial-gradient(
-      circle at 50% 0%,
-      rgba(186, 230, 253, 0.2),
-      transparent 55%
-    ),
-    #0b1628;
+  --dome-top: #c7d7e4;
+  --dome-bottom: #f8fbfd;
+  --dome-ink: #1a2c3b;
+  --dome-soft: #405869;
 }
 
 .weather-bg-thunderstorm {
-  background: radial-gradient(
-      circle at 50% 0%,
-      rgba(168, 85, 247, 0.2),
-      transparent 55%
-    ),
-    #09091a;
+  --dome-top: #221d38;
+  --dome-bottom: #554d74;
+  --dome-ink: #f4f1fb;
+  --dome-soft: #c9c1e0;
+}
+
+.globe-dome {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(29, 43, 54, 0.14);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: linear-gradient(180deg, var(--dome-top), var(--dome-bottom));
+  color: var(--dome-ink);
+  transition: background 500ms ease;
+}
+
+/* Curved glare along the upper-left of the glass. */
+.globe-dome::before {
+  content: "";
+  position: absolute;
+  top: 7%;
+  left: 9%;
+  width: 34%;
+  height: 60%;
+  border-top: 3px solid rgba(255, 255, 255, 0.5);
+  border-left: 3px solid rgba(255, 255, 255, 0.22);
+  border-radius: 100% 0 0 0 / 100% 0 0 0;
+  pointer-events: none;
+}
+
+.globe-dome.is-empty {
+  background: transparent;
+  border: 1.5px dashed color-mix(in srgb, var(--color-ink-soft) 55%, transparent);
+  border-bottom: 0;
+}
+
+.globe-dome.is-empty::before {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .globe-dome {
+    transition: none;
+  }
 }
 
 .snow-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 6px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.14);
-  outline: none;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-rime);
   cursor: pointer;
-  transition: background 150ms ease;
-}
-
-.snow-slider:hover {
-  background: rgba(255, 255, 255, 0.22);
 }
 
 .snow-slider:focus-visible {
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+  outline: 2px solid var(--color-berry);
+  outline-offset: 6px;
 }
 
 .snow-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 9999px;
-  background: #38bdf8;
-  border: 2px solid #0f172a;
-  box-shadow: 0 1px 4px rgba(2, 6, 23, 0.6);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  border: 3px solid var(--color-snow);
+  box-shadow: 0 0 0 1px var(--color-ink);
   cursor: pointer;
-  transition: transform 120ms ease, background-color 120ms ease;
+  transition: background-color 120ms ease;
 }
 
-.snow-slider::-webkit-slider-thumb:hover {
-  background: #7dd3fc;
-  transform: scale(1.1);
+.snow-slider:hover::-webkit-slider-thumb,
+.snow-slider:active::-webkit-slider-thumb {
+  background: var(--color-berry);
+  box-shadow: 0 0 0 1px var(--color-berry);
 }
 
 .snow-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border-radius: 9999px;
-  background: #38bdf8;
-  border: 2px solid #0f172a;
-  box-shadow: 0 1px 4px rgba(2, 6, 23, 0.6);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  border: 3px solid var(--color-snow);
+  box-shadow: 0 0 0 1px var(--color-ink);
   cursor: pointer;
-  transition: transform 120ms ease, background-color 120ms ease;
 }
 
 .snow-select option {
-  background-color: #0f172a;
-  color: #f1f5f9;
+  background-color: #ffffff;
+  color: var(--color-ink);
 }
 
 .overlay-transparent {
@@ -168,4 +226,3 @@
   background: transparent;
   pointer-events: none;
 }
-

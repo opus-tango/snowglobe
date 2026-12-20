@@ -414,7 +414,7 @@ const createMainWindow = (): BrowserWindow => {
     height: 1080,
     minWidth: 1280,
     minHeight: 720,
-    backgroundColor: "#020617",
+    backgroundColor: "#f3f6f8",
     icon: createWindowNativeImage(),
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),

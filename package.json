@@ -29,6 +29,7 @@
       "dist/**/*",
       "!dist/**/*.test.*",
       "!dist/**/*.map",
+      "assets/**/*",
       "index.html",
       "overlay.html",
       "package.json"
