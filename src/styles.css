@@ -1,1 +1,91 @@
 @import "tailwindcss";
+
+@layer base {
+  body {
+    transition: background 400ms ease;
+  }
+}
+
+.weather-bg-default {
+  background: radial-gradient(
+      circle at 50% 0%,
+      rgba(56, 189, 248, 0.14),
+      transparent 55%
+    ),
+    #020617;
+}
+
+.weather-bg-clear-day {
+  background: radial-gradient(
+      circle at 50% 0%,
+      rgba(251, 191, 36, 0.18),
+      transparent 55%
+    ),
+    radial-gradient(circle at 80% 90%, rgba(14, 165, 233, 0.16), transparent 50%),
+    #081326;
+}
+
+.weather-bg-clear-night {
+  background: radial-gradient(
+      circle at 50% 0%,
+      rgba(99, 102, 241, 0.2),
+      transparent 55%
+    ),
+    #030712;
+}
+
+.weather-bg-partly-cloudy-day {
+  background: radial-gradient(
+      circle at 50% 0%,
+      rgba(125, 211, 252, 0.18),
+      transparent 55%
+    ),
+    #0b1526;
+}
+
+.weather-bg-partly-cloudy-night {
+  background: radial-gradient(
+      circle at 50% 0%,
+      rgba(129, 140, 248, 0.16),
+      transparent 55%
+    ),
+    #070d1d;
+}
+
+.weather-bg-cloudy,
+.weather-bg-fog {
+  background: radial-gradient(
+      circle at 50% 0%,
+      rgba(148, 163, 184, 0.18),
+      transparent 55%
+    ),
+    #0c1322;
+}
+
+.weather-bg-drizzle,
+.weather-bg-rain {
+  background: radial-gradient(
+      circle at 50% 0%,
+      rgba(59, 130, 246, 0.2),
+      transparent 55%
+    ),
+    #07101f;
+}
+
+.weather-bg-snow {
+  background: radial-gradient(
+      circle at 50% 0%,
+      rgba(186, 230, 253, 0.2),
+      transparent 55%
+    ),
+    #0b1628;
+}
+
+.weather-bg-thunderstorm {
+  background: radial-gradient(
+      circle at 50% 0%,
+      rgba(168, 85, 247, 0.2),
+      transparent 55%
+    ),
+    #09091a;
+}
