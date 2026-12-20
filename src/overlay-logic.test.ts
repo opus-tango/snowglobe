@@ -94,25 +94,60 @@ describe("mapCelestialToEdge (sun and moon)", () => {
     assert.ok(highEast.rayAngleRad < Math.PI / 2);
   });
 
-  it("hides rays under heavy cloud cover while keeping the positional glow", () => {
-    const clear = mapCelestialToEdge(
-      "sun",
-      { azimuthDeg: 180, altitudeDeg: 45, isAboveHorizon: true },
-      VIEWPORT,
-      0,
-      true,
-    );
-    const overcast = mapCelestialToEdge(
-      "sun",
-      { azimuthDeg: 180, altitudeDeg: 45, isAboveHorizon: true },
-      VIEWPORT,
-      1,
-      true,
-    );
+  it("hides rays and softens the sun and moon glow under heavy cloud cover", () => {
+    const body = { azimuthDeg: 180, altitudeDeg: 45, isAboveHorizon: true };
+    for (const kind of ["sun", "moon"] as const) {
+      const clear = mapCelestialToEdge(kind, body, VIEWPORT, 0, kind === "sun");
+      const overcast = mapCelestialToEdge(kind, body, VIEWPORT, 1, kind === "sun");
 
-    assert.ok(clear.rayVisibility > 0.9);
-    assert.equal(overcast.rayVisibility, 0);
-    assert.ok(overcast.glowStrength > 0.5, "glow must remain visible when overcast");
+      assert.ok(clear.rayVisibility > 0.9);
+      assert.equal(clear.glowStrength, 1);
+      assert.equal(overcast.rayVisibility, 0);
+      assert.ok(overcast.glowStrength > 0.5 && overcast.glowStrength < 0.65);
+    }
+  });
+});
+
+describe("sun rays in calm weather", () => {
+  function sample(cloudDensity: number) {
+    const sim = createOverlaySimulation(VIEWPORT);
+    sim.target.hasWeather = true;
+    sim.target.sun = { azimuthDeg: 180, altitudeDeg: 45, isAboveHorizon: true };
+    sim.target.cloudDensity = sim.eased.cloudDensity = cloudDensity;
+    sim.eased.sunGlowMultiplier = 1;
+    const animating = shouldContinueAnimating(sim);
+    let peak = 0;
+    let visible = 0;
+    let breaks = 0;
+    let previous = 0;
+    for (let i = 0; i < 1200; i++) {
+      const { rayVisibility } = buildOverlayRenderFrames(sim).celestial.sun;
+      if (rayVisibility > 0) {
+        visible++;
+        if (previous === 0) breaks++;
+      }
+      peak = Math.max(peak, rayVisibility);
+      previous = rayVisibility;
+      stepOverlaySimulation(sim, 0.1);
+    }
+    return { animating, peak, visible, breaks };
+  }
+
+  it("keeps rays steady through 30% and off at 100% without redrawing", () => {
+    for (const cover of [0, 0.29, 0.3]) {
+      assert.deepEqual(sample(cover), { animating: false, peak: 1, visible: 1200, breaks: 1 });
+    }
+    assert.deepEqual(sample(1), { animating: false, peak: 0, visible: 0, breaks: 0 });
+  });
+
+  it("produces dimmer, shorter and less frequent breaks as cloud cover rises", () => {
+    const scattered = sample(0.5);
+    const mostlyCloudy = sample(0.85);
+    assert.ok(scattered.animating && mostlyCloudy.animating);
+    assert.ok(scattered.peak < 1 && scattered.peak > mostlyCloudy.peak && mostlyCloudy.peak > 0);
+    assert.ok(scattered.visible < 1200 && scattered.visible > mostlyCloudy.visible);
+    assert.ok(scattered.breaks > mostlyCloudy.breaks && mostlyCloudy.breaks > 1);
+    assert.ok(sample(0.99).peak > 0);
   });
 });
 
@@ -210,13 +245,22 @@ describe("precipitation classification & modest counts", () => {
 
     const rainCount = getTargetParticleCount("rain", rain.intensity);
     const snowCount = getTargetParticleCount("snow", snow.intensity);
-    assert.ok(rainCount >= 14 && rainCount <= 70);
-    assert.ok(snowCount >= 12 && snowCount <= 65);
+    assert.ok(rainCount >= 40 && rainCount <= 46);
+    assert.ok(snowCount >= 44 && snowCount <= 50);
+    assert.equal(getTargetParticleCount("rain", 1), 76);
+    assert.equal(getTargetParticleCount("snow", 1), 67);
     assert.equal(getTargetParticleCount("none", 0), 0);
   });
 });
 
 describe("cloud easing & idle animation stopping", () => {
+  it("keeps cloud spacing comparable on wide displays", () => {
+    const standard = createOverlaySimulation(VIEWPORT);
+    const wide = createOverlaySimulation({ width: 3840, height: 1080 });
+    const ratio = wide.clouds.length / standard.clouds.length;
+    assert.ok(ratio >= 1.5 && ratio <= 2);
+  });
+
   it("eases cloud cover smoothly instead of jumping abruptly", () => {
     const sim = createOverlaySimulation(VIEWPORT);
     const cloudy = buildCustomWeatherData({

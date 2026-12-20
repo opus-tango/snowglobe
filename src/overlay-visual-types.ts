@@ -21,6 +21,8 @@ export interface CelestialBodyVisual {
   rayAngleRad: number;
   /** Positional edge glow strength [0, 1]; remains visible even when clouds hide rays */
   glowStrength: number;
+  /** Halo broadening from clouds, independent of individual breaks in the cover. */
+  cloudDiffusion: number;
   /** Ray visibility [0, 1]; fades toward 0 as cloud cover increases */
   rayVisibility: number;
   /** Illuminated fraction [0, 1] (always 1 for sun) */

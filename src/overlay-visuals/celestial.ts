@@ -37,8 +37,10 @@ function drawRays(
     ctx.scale(length, length * spread);
 
     // Nest low-opacity wedges to feather both sides without a blur pass.
-    ctx.globalAlpha = opacity * weight / 5;
     for (let layer = 1; layer <= 5; layer++) {
+      // Weight the sunlit core more heavily so faint shafts survive alpha rounding.
+      const fraction = body.kind === "sun" ? (6 - layer) / 15 : 0.2;
+      ctx.globalAlpha = opacity * weight * fraction;
       const width = layer / 5;
       ctx.beginPath();
       ctx.moveTo(0, 0);
@@ -67,7 +69,7 @@ function drawBody(ctx: CanvasRenderingContext2D, body: CelestialBodyVisual, size
   if (body.glowStrength > 0) {
     // Broaden the halo along the edge under cloud cover without dimming its core.
     const depth = size * (sun ? 0.33 : 0.27);
-    const span = depth * (1.35 + 0.22 * (1 - body.rayVisibility));
+    const span = depth * (1.35 + 0.22 * body.cloudDiffusion);
     ctx.save();
     if (body.edge === "top") ctx.scale(span, depth);
     else ctx.scale(depth, span);
@@ -85,8 +87,8 @@ function drawBody(ctx: CanvasRenderingContext2D, body: CelestialBodyVisual, size
     ctx.restore();
   }
 
-  if (body.rayVisibility > 0.005) {
-    drawRays(ctx, body, size, core, brightness * (sun ? 0.065 : 0.042));
+  if (body.rayVisibility > 0) {
+    drawRays(ctx, body, size, core, brightness * (sun ? 0.13 : 0.042));
   }
   ctx.restore();
 }

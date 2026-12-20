@@ -33,6 +33,9 @@ const EASE_EPSILON = 0.0015;
 const WIND_EASE_EPSILON = 0.15;
 
 const CLOUD_LAYER_SPEED_FACTORS = [0.18, 0.34, 0.56] as const;
+// Wrap all clouds on the same span to preserve spacing as they drift.
+const CLOUD_MARGIN_PX = 260;
+const STEADY_SUN_COVER = 0.3;
 const FOG_LAYER_SPEED_FACTORS = [0.24, 0.46, 0.74] as const;
 
 const RAIN_CODES = new Set([
@@ -86,6 +89,7 @@ export interface OverlaySimulation {
   fogWisps: FogWispItem[];
   particles: PrecipParticle[];
   bottomAccents: BottomAccentItem[];
+  sunRayPhase: number;
   timeSec: number;
 }
 
@@ -345,6 +349,20 @@ export function computePrecipitationTarget(
   return { kind, intensity };
 }
 
+function sunRayStrength(cover: number): number {
+  return clamp((1 - cover) / (1 - STEADY_SUN_COVER), 0, 1);
+}
+
+function sunRayVisibility(cover: number, phase: number): number {
+  const strength = sunRayStrength(cover);
+  if (strength === 0 || strength === 1) return strength;
+
+  // Narrow each break in the clouds and feather both ends of it.
+  const distance = 2 * Math.abs(phase - 0.5);
+  const fade = Math.min(0.18, strength);
+  return Math.sqrt(strength) * smoothstep(0, fade, strength * (1 + fade) - distance);
+}
+
 /**
  * Maps a celestial body's compass azimuth & elevation onto the screen edge
  * for an ostensibly south-facing view (East = left, South = top center, West = right).
@@ -365,6 +383,7 @@ export function mapCelestialToEdge(
   cloudDensity: number,
   isDay: boolean,
   glowMultiplier = 1,
+  sunRayPhase = 0.5,
 ): CelestialBodyVisual {
   const azimuthDeg = ((body.azimuthDeg % 360) + 360) % 360;
   const altitudeDeg = body.altitudeDeg;
@@ -418,6 +437,7 @@ export function mapCelestialToEdge(
       altitudeDeg,
       rayAngleRad,
       glowStrength: 0,
+      cloudDiffusion: 0,
       rayVisibility: 0,
       illumination: kind === "sun" ? 1 : clamp(body.illuminationFraction ?? 0.5, 0, 1),
       isDay,
@@ -425,20 +445,20 @@ export function mapCelestialToEdge(
   }
 
   const horizonFade = 0.25 + 0.75 * smoothstep(0, 8, altitudeDeg);
-  // Positional glow stays clearly visible even under full cloud cover.
-  const cloudGlowAttenuation = 0.68 + 0.32 * (1 - clamp(cloudDensity, 0, 1));
+  const cover = clamp(cloudDensity, 0, 1);
+  // Soften the positional glow a little more as the sky closes over.
+  const cloudGlowAttenuation = 1 - 0.32 * cover - 0.1 * smoothstep(0.65, 1, cover);
   const glowStrength = clamp(
     horizonFade * cloudGlowAttenuation * glowMultiplier,
     0,
     1,
   );
-  // Clouds progressively hide the rays as cloud cover rises.
-  const cloudRayFactor = 1 - smoothstep(0.08, 0.82, clamp(cloudDensity, 0, 1));
-  const rayVisibility = clamp(
-    horizonFade * cloudRayFactor * glowMultiplier,
-    0,
-    1,
-  );
+  // Keep halo width and moon rays independent of the passing sun breaks.
+  const directLight = clamp(horizonFade * glowMultiplier, 0, 1);
+  const steadyLight = directLight * (1 - smoothstep(0.08, 0.82, cover));
+  const rayVisibility = kind === "sun"
+    ? directLight * sunRayVisibility(cover, sunRayPhase)
+    : steadyLight;
 
   return {
     kind,
@@ -450,6 +470,7 @@ export function mapCelestialToEdge(
     altitudeDeg,
     rayAngleRad,
     glowStrength,
+    cloudDiffusion: 1 - steadyLight,
     rayVisibility,
     illumination: kind === "sun" ? 1 : clamp(body.illuminationFraction ?? 0.5, 0, 1),
     isDay,
@@ -529,14 +550,13 @@ export function deriveOverlayTarget(weather: WeatherData | null): OverlayTargetS
 function generateCloudShapes(viewport: ViewportSize): CloudShapeItem[] {
   const rng = createSeededRandom(0x5a0b10be);
   const shapes: CloudShapeItem[] = [];
-  const width = Math.max(viewport.width, 640);
+  const span = viewport.width + 2 * CLOUD_MARGIN_PX;
+  const count = Math.ceil(span / 310);
+  const spacing = span / count;
   const bandHeight = clamp(viewport.height * 0.095, 68, 128);
-  const countsByLayer: readonly [number, number, number] = [6, 6, 5];
 
   let id = 0;
   for (let layer = 0 as 0 | 1 | 2; layer < 3; layer = (layer + 1) as 0 | 1 | 2) {
-    const count = countsByLayer[layer]!;
-    const spacing = (width + 320) / count;
     for (let i = 0; i < count; i += 1) {
       const baseWidth =
         layer === 0
@@ -554,7 +574,7 @@ function generateCloudShapes(viewport: ViewportSize): CloudShapeItem[] {
 
       shapes.push({
         id: id++,
-        x: -160 + i * spacing + (rng() - 0.5) * spacing * 0.45,
+        x: -CLOUD_MARGIN_PX + (i + (layer + rng()) / 3) * spacing,
         bandY: 0.26 + layer * 0.12 + rng() * 0.26,
         width: baseWidth,
         height: baseHeight,
@@ -631,9 +651,9 @@ export function getTargetParticleCount(
     return 0;
   }
   if (kind === "rain") {
-    return Math.round(14 + clamp(intensity, 0, 1) * 52);
+    return Math.round(16 + clamp(intensity, 0, 1) * 60);
   }
-  return Math.round(12 + clamp(intensity, 0, 1) * 46);
+  return Math.round(14 + clamp(intensity, 0, 1) * 53);
 }
 
 function spawnParticle(
@@ -698,6 +718,7 @@ export function createOverlaySimulation(
     fogWisps: generateFogWisps(viewport),
     particles: [],
     bottomAccents: generateBottomAccents(),
+    sunRayPhase: 0.5,
     timeSec: 0,
   };
 }
@@ -777,7 +798,11 @@ export function shouldContinueAnimating(sim: OverlaySimulation): boolean {
   const hasDriftingClouds = sim.eased.cloudDensity > 0.005 && hasWind;
   const hasDriftingFog = sim.eased.fogDensity > 0.005 && hasWind;
 
-  return hasDriftingClouds || hasDriftingFog;
+  return hasDriftingClouds || hasDriftingFog || hasIntermittentSun(sim);
+}
+
+function hasIntermittentSun({ eased }: OverlaySimulation): boolean {
+  return eased.sunGlowMultiplier > 0 && eased.cloudDensity > STEADY_SUN_COVER && eased.cloudDensity < 1;
 }
 
 export function stepOverlaySimulation(
@@ -823,6 +848,12 @@ export function stepOverlaySimulation(
   eased.sunGlowMultiplier = easeTowards(eased.sunGlowMultiplier, targetSun, 1.8, dt);
   eased.moonGlowMultiplier = easeTowards(eased.moonGlowMultiplier, targetMoon, 1.8, dt);
 
+  if (hasIntermittentSun(sim)) {
+    // Integrate phase so changing cloud cover slows the cycle without jumping.
+    const periodSec = 10 + 30 * (1 - sunRayStrength(eased.cloudDensity));
+    sim.sunRayPhase = (sim.sunRayPhase + dt / periodSec) % 1;
+  }
+
   if (eased.precipIntensity <= EASE_EPSILON && target.precipKind === "none") {
     sim.activePrecipKind = "none";
     sim.particles.length = 0;
@@ -830,14 +861,14 @@ export function stepOverlaySimulation(
 
   // Drift clouds horizontally across parallax layers relative to wind speed
   if (eased.cloudDensity > 0.002 && Math.abs(eased.windVxPxPerSec) > 0.05) {
+    const span = viewport.width + 2 * CLOUD_MARGIN_PX;
     for (const shape of sim.clouds) {
       const speedFactor = CLOUD_LAYER_SPEED_FACTORS[shape.layer];
       shape.x += eased.windVxPxPerSec * speedFactor * dt;
-      const halfSpan = shape.width * 0.65;
-      if (shape.x - halfSpan > viewport.width) {
-        shape.x = -halfSpan;
-      } else if (shape.x + halfSpan < 0) {
-        shape.x = viewport.width + halfSpan;
+      if (shape.x > viewport.width + CLOUD_MARGIN_PX) {
+        shape.x -= span;
+      } else if (shape.x < -CLOUD_MARGIN_PX) {
+        shape.x += span;
       }
     }
   }
@@ -922,6 +953,7 @@ export function buildOverlayRenderFrames(
     eased.cloudDensity,
     target.isDay,
     eased.sunGlowMultiplier,
+    sim.sunRayPhase,
   );
   const moonVisual = mapCelestialToEdge(
     "moon",

@@ -64,22 +64,24 @@ export function drawCloudsOverlay(
     : "127, 144, 186";
 
   if (density > 0.5) {
+    // Fill gaps between the drifting layers as scattered clouds become overcast.
     const haze = ctx.createLinearGradient(0, 0, 0, band);
-    const strength = (density - 0.5) ** 2 * (isDay ? 0.2 : 0.12);
+    const strength = (2 * density - 1) ** 2 * (isDay ? 0.22 : 0.15);
     haze.addColorStop(0, `rgba(${light}, ${strength})`);
-    haze.addColorStop(1, `rgba(${light}, 0)`);
+    haze.addColorStop(0.45, `rgba(${silver}, ${strength * 0.75})`);
+    haze.addColorStop(1, `rgba(${silver}, 0)`);
     ctx.fillStyle = haze;
     ctx.fillRect(0, 0, viewport.width, band);
   }
 
   const underside = feather(ctx, silver);
-  const fullness = 0.82 + 0.18 * density;
+  const fullness = 0.86 + 0.34 * density;
   for (let layer = 0; layer < 3; layer++) {
     const highlight = feather(ctx, light, rim, layer / 2);
-    const opacity = density * (isDay ? 1 : 0.68) * (0.13 + 0.055 * layer);
+    const opacity = density * (isDay ? 1 : 0.68) * (0.15 + 0.06 * layer);
     for (const shape of shapes) {
       if (shape.layer !== layer) continue;
-      const width = shape.width * (0.9 + 0.1 * density);
+      const width = shape.width * (0.9 + 0.3 * density);
       const height = shape.height * fullness;
       if (height <= 0 || width <= 0 || shape.x + width / 2 < 0 || shape.x - width / 2 > viewport.width) continue;
 
