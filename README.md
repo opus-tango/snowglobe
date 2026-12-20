@@ -81,3 +81,7 @@ Each part of Snowglobe has its own focused documentation:
 | **Weather, Astronomy & Custom Presets** | [`docs/weather-and-astronomy.md`](docs/weather-and-astronomy.md) | `src/weather.ts`, `src/astronomy.ts`, `src/custom.ts`, `src/format.ts`, `src/sky-visual.ts` |
 | **Overlay Runtime & Simulation** | [`docs/overlay-simulation.md`](docs/overlay-simulation.md) | `src/overlay.ts`, `src/overlay-logic.ts`, `src/overlay-visual-types.ts` |
 | **Overlay Canvas Visuals** | [`src/overlay-visuals/README.md`](src/overlay-visuals/README.md) | `src/overlay-visuals/celestial.ts`, `clouds-fog.ts`, `precipitation-temp.ts` |
+
+## AI Disclosure
+
+This is an AI assisted project, but toes the line of vibe coding. Except for a few manual tweaks, all the code was generated with AI. Most of the logic and infrastructure was Gemini Neon, the overlay graphics were GPT6.3 Astra, and the gui styling was Opus 5.5 with Anthropic's frontend design skill. The idea was purely me, and started because I've been working in a dark office with no windows for five months, and I wanted a little 3d rendered scene in the bottom right of my screen to show current outdoor conditions. That was too ambitious for a side project right now, so I scaled it back to a screen overlay.
