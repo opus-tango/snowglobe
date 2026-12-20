@@ -1,3 +1,11 @@
+import {
+  formatLocationTitle,
+  formatObservationTime,
+  formatPrecip,
+  formatTemp,
+  formatTempSummary,
+  formatWind,
+} from "./format.js";
 import type {
   TemperatureUnit,
   WeatherCategory,
@@ -104,41 +112,6 @@ function saveStoredUnit(unit: TemperatureUnit): void {
   }
 }
 
-function formatTemp(tempF: number, unit: TemperatureUnit): number {
-  const value = unit === "C" ? ((tempF - 32) * 5) / 9 : tempF;
-  return Math.round(value);
-}
-
-function formatWind(mph: number, compass: string, unit: TemperatureUnit): string {
-  if (unit === "C") {
-    const kmh = Math.round(mph * 1.60934);
-    return `${kmh} km/h ${compass}`;
-  }
-  return `${Math.round(mph)} mph ${compass}`;
-}
-
-function formatPrecip(inches: number, unit: TemperatureUnit): string {
-  if (unit === "C") {
-    const mm = inches * 25.4;
-    return `${mm.toFixed(1)} mm`;
-  }
-  return `${inches.toFixed(2)} in`;
-}
-
-function formatObservationTime(isoLocal: string, tzAbbrev: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(isoLocal);
-  if (!match) {
-    return `Observed ${isoLocal}${tzAbbrev ? ` ${tzAbbrev}` : ""}`;
-  }
-
-  const hour24 = Number.parseInt(match[4] ?? "0", 10);
-  const minute = match[5] ?? "00";
-  const period = hour24 >= 12 ? "PM" : "AM";
-  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
-
-  return `As of ${hour12}:${minute} ${period}${tzAbbrev ? ` ${tzAbbrev}` : ""}`;
-}
-
 function setBackgroundCategory(category: WeatherCategory | null): void {
   for (const cls of WEATHER_BG_CLASSES) {
     appBody.classList.remove(cls);
@@ -193,11 +166,11 @@ function renderWeather(data: WeatherData): void {
   const { location, current } = data;
   const unitLabel = `°${currentUnit}`;
 
-  const placeText = location.state
-    ? `${location.city}, ${location.state} ${location.zip}`
-    : `${location.city} ${location.zip}`;
-
-  locationNameEl.textContent = placeText;
+  locationNameEl.textContent = formatLocationTitle(
+    location.city,
+    location.state,
+    location.zip,
+  );
   observationTimeEl.textContent = formatObservationTime(
     current.observedAt,
     current.timezoneAbbreviation,
@@ -206,16 +179,12 @@ function renderWeather(data: WeatherData): void {
   tempValueEl.textContent = String(formatTemp(current.temperatureF, currentUnit));
   tempUnitEl.textContent = unitLabel;
   conditionLabelEl.textContent = current.conditionLabel;
-
-  const summaryParts = [
-    `Feels like ${formatTemp(current.feelsLikeF, currentUnit)}°`,
-  ];
-  if (current.highF !== null && current.lowF !== null) {
-    summaryParts.push(
-      `H: ${formatTemp(current.highF, currentUnit)}°  L: ${formatTemp(current.lowF, currentUnit)}°`,
-    );
-  }
-  tempSummaryEl.textContent = summaryParts.join("  ·  ");
+  tempSummaryEl.textContent = formatTempSummary(
+    current.feelsLikeF,
+    current.highF,
+    current.lowF,
+    currentUnit,
+  );
 
   weatherIconEl.innerHTML = WEATHER_ICONS[current.category];
 

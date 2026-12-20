@@ -49,9 +49,14 @@ interface OpenMeteoForecastResponse {
   };
 }
 
-interface WmoDescription {
+export interface WmoDescription {
   label: string;
   category: WeatherCategory;
+}
+
+export interface FetchWeatherOptions {
+  fetchImpl?: typeof fetch;
+  now?: () => Date;
 }
 
 const US_STATE_ABBREVIATIONS: Record<string, string> = {
@@ -115,7 +120,7 @@ export function normalizeZipCode(rawInput: string): string | null {
   return match?.[1] ?? null;
 }
 
-function degreesToCompass(degrees: number): string {
+export function degreesToCompass(degrees: number): string {
   const directions = [
     "N",
     "NNE",
@@ -139,7 +144,7 @@ function degreesToCompass(degrees: number): string {
   return directions[index] ?? "N";
 }
 
-function describeWmoCode(code: number, isDay: boolean): WmoDescription {
+export function describeWmoCode(code: number, isDay: boolean): WmoDescription {
   switch (code) {
     case 0:
       return {
@@ -216,8 +221,9 @@ function describeWmoCode(code: number, isDay: boolean): WmoDescription {
 
 async function lookupZipViaZippopotam(
   zip: string,
+  fetchImpl: typeof fetch,
 ): Promise<WeatherLocation | null> {
-  const response = await fetch(
+  const response = await fetchImpl(
     `https://api.zippopotam.us/us/${encodeURIComponent(zip)}`,
     { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) },
   );
@@ -253,6 +259,7 @@ async function lookupZipViaZippopotam(
 
 async function lookupZipViaOpenMeteo(
   zip: string,
+  fetchImpl: typeof fetch,
 ): Promise<WeatherLocation | null> {
   const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
   url.searchParams.set("name", zip);
@@ -261,7 +268,7 @@ async function lookupZipViaOpenMeteo(
   url.searchParams.set("format", "json");
   url.searchParams.set("countryCode", "US");
 
-  const response = await fetch(url, {
+  const response = await fetchImpl(url, {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 
@@ -287,11 +294,14 @@ async function lookupZipViaOpenMeteo(
   };
 }
 
-async function resolveZipCode(zip: string): Promise<WeatherLocation | null> {
+async function resolveZipCode(
+  zip: string,
+  fetchImpl: typeof fetch,
+): Promise<WeatherLocation | null> {
   let primaryError: unknown = null;
 
   try {
-    const location = await lookupZipViaZippopotam(zip);
+    const location = await lookupZipViaZippopotam(zip, fetchImpl);
     if (location) {
       return location;
     }
@@ -300,7 +310,14 @@ async function resolveZipCode(zip: string): Promise<WeatherLocation | null> {
   }
 
   try {
-    return await lookupZipViaOpenMeteo(zip);
+    const fallback = await lookupZipViaOpenMeteo(zip, fetchImpl);
+    if (fallback) {
+      return fallback;
+    }
+    if (primaryError) {
+      throw primaryError;
+    }
+    return null;
   } catch (fallbackError) {
     throw primaryError ?? fallbackError;
   }
@@ -308,6 +325,7 @@ async function resolveZipCode(zip: string): Promise<WeatherLocation | null> {
 
 async function fetchOpenMeteoConditions(
   location: WeatherLocation,
+  fetchImpl: typeof fetch,
 ): Promise<CurrentConditions> {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.searchParams.set("latitude", location.latitude.toString());
@@ -333,7 +351,7 @@ async function fetchOpenMeteoConditions(
   url.searchParams.set("timezone", "auto");
   url.searchParams.set("forecast_days", "1");
 
-  const response = await fetch(url, {
+  const response = await fetchImpl(url, {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 
@@ -373,7 +391,11 @@ async function fetchOpenMeteoConditions(
 
 export async function fetchWeatherByZip(
   rawZip: string,
+  options: FetchWeatherOptions = {},
 ): Promise<WeatherResult> {
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  const now = options.now ?? (() => new Date());
+
   const zip = normalizeZipCode(rawZip);
   if (!zip) {
     return {
@@ -383,7 +405,7 @@ export async function fetchWeatherByZip(
   }
 
   try {
-    const location = await resolveZipCode(zip);
+    const location = await resolveZipCode(zip, fetchImpl);
     if (!location) {
       return {
         ok: false,
@@ -391,11 +413,11 @@ export async function fetchWeatherByZip(
       };
     }
 
-    const current = await fetchOpenMeteoConditions(location);
+    const current = await fetchOpenMeteoConditions(location, fetchImpl);
     const data: WeatherData = {
       location,
       current,
-      fetchedAt: new Date().toISOString(),
+      fetchedAt: now().toISOString(),
     };
 
     return { ok: true, data };
