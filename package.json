@@ -1,21 +1,68 @@
 {
   "name": "snowglobe",
   "version": "1.0.0",
-  "description": "",
+  "description": "Desktop weather dashboard and ambient click-through overlay",
   "main": "dist/main.js",
   "scripts": {
     "build:ts": "tsc",
     "build:css": "tailwindcss -i ./src/styles.css -o ./dist/styles.css",
+    "build:icon": "node scripts/generate-icon.mjs",
     "build": "pnpm build:ts && pnpm build:css",
     "watch:ts": "tsc --watch",
     "watch:css": "tailwindcss -i ./src/styles.css -o ./dist/styles.css --watch",
     "typecheck": "tsc --noEmit",
     "start": "pnpm build && electron .",
-    "test": "pnpm build:ts && node --test \"dist/**/*.test.js\""
+    "test": "pnpm build:ts && node --test \"dist/**/*.test.js\"",
+    "dist:win": "pnpm build && pnpm build:icon && electron-builder --win",
+    "dist": "pnpm dist:win"
   },
   "keywords": [],
-  "author": "",
+  "author": "Snowglobe",
   "license": "All rights reserved",
+  "build": {
+    "appId": "com.snowglobe.app",
+    "productName": "Snowglobe",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "!dist/**/*.test.*",
+      "!dist/**/*.map",
+      "index.html",
+      "overlay.html",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "msi",
+          "arch": ["x64"]
+        }
+      ],
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true
+    },
+    "msi": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true
+    }
+  },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
@@ -29,6 +76,7 @@
     "@tailwindcss/cli": "^4.3.5",
     "@types/node": "^26.6.12",
     "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2"
   },

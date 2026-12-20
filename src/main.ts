@@ -267,7 +267,7 @@ const createOverlayWindowForDisplay = (display: Display): BrowserWindow => {
   });
 
   overlayWindows.set(display.id, win);
-  void win.loadFile("overlay.html");
+  void win.loadFile(path.join(__dirname, "..", "overlay.html"));
   return win;
 };
 
@@ -440,7 +440,7 @@ const createMainWindow = (): BrowserWindow => {
   });
 
   mainWindow = win;
-  void win.loadFile("index.html");
+  void win.loadFile(path.join(__dirname, "..", "index.html"));
   return win;
 };
 

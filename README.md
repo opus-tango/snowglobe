@@ -37,6 +37,18 @@ npx electron . --overlay
 
 Click the Snowglobe system tray icon at any time to open the dashboard window.
 
+### Building Windows Installers
+
+To build per-user (no-admin) Windows installers (both `.exe` via NSIS and `.msi` via WiX):
+
+```bash
+pnpm dist:win
+```
+
+Output installers are written to `release/`:
+- `release/Snowglobe Setup <version>.exe` — Per-user NSIS installer
+- `release/Snowglobe <version>.msi` — Per-user MSI installer
+
 ## Using the App
 
 - **Live Mode**: Enter any 5-digit US ZIP code (or click a sample ZIP) and press **Check**. Use **Refresh** to fetch updated conditions immediately; the overlay also refreshes live weather automatically every 12 minutes and celestial positions every minute.
@@ -55,6 +67,9 @@ Click the Snowglobe system tray icon at any time to open the dashboard window.
 | `pnpm watch:css` | Run Tailwind CSS CLI in watch mode |
 | `pnpm typecheck` | Run `tsc --noEmit` without emitting files |
 | `pnpm test` | Compile TypeScript and run all `node:test` unit suites (`dist/**/*.test.js`) |
+| `pnpm build:icon` | Generate multi-size `build/icon.ico` from the procedural Snowglobe icon |
+| `pnpm dist:win` | Build app + icon and package per-user Windows `.exe` (NSIS) and `.msi` installers into `release/` |
+| `pnpm dist` | Alias for `pnpm dist:win` |
 
 ## Project Layout & System Documentation
 

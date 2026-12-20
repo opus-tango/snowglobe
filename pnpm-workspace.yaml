@@ -1,2 +1,5 @@
+nodeLinker: hoisted
+
 allowBuilds:
   '@parcel/watcher': false
+  electron-winstaller: false
