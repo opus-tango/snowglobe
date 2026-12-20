@@ -50,6 +50,9 @@ const api: SnowglobeApi = {
       electron.ipcRenderer.removeListener("overlay:stateChanged", listener);
     };
   },
+  quitApp: (): void => {
+    electron.ipcRenderer.send("app:quit");
+  },
 };
 
 electron.contextBridge.exposeInMainWorld("snowglobe", api);

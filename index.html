@@ -20,7 +20,7 @@
     class="weather-bg-default min-h-screen text-slate-100 antialiased selection:bg-sky-500/30"
   >
     <div
-      class="mx-auto flex min-h-screen w-full max-w-xl flex-col justify-between px-6 py-8"
+      class="mx-auto flex min-h-screen w-full max-w-2xl flex-col justify-between px-6 py-8"
     >
       <div>
         <header class="flex flex-wrap items-center justify-between gap-4">
@@ -113,6 +113,28 @@
                 °C
               </button>
             </div>
+
+            <button
+              id="quit-app-btn"
+              type="button"
+              class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-400/25 bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-200 transition-colors hover:border-rose-400/50 hover:bg-rose-500/20 hover:text-white"
+              title="Quit Snowglobe completely"
+            >
+              <svg
+                class="h-3.5 w-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 2v10" />
+                <path d="M18.4 6.6a9 9 0 1 1-12.77.04" />
+              </svg>
+              <span>Quit</span>
+            </button>
           </div>
         </header>
 

@@ -90,6 +90,7 @@ const headerSubtitle = getElement<HTMLParagraphElement>("header-subtitle");
 const appFooter = getElement<HTMLElement>("app-footer");
 
 const overlayToggleBtn = getElement<HTMLButtonElement>("overlay-toggle-btn");
+const quitAppBtn = getElement<HTMLButtonElement>("quit-app-btn");
 const modeLiveBtn = getElement<HTMLButtonElement>("mode-live-btn");
 const modeCustomBtn = getElement<HTMLButtonElement>("mode-custom-btn");
 const unitFBtn = getElement<HTMLButtonElement>("unit-f-btn");
@@ -1031,6 +1032,10 @@ overlayToggleBtn.addEventListener("click", () => {
   void window.snowglobe?.toggleOverlay?.().then((open) => {
     renderOverlayToggle(open);
   });
+});
+
+quitAppBtn.addEventListener("click", () => {
+  window.snowglobe?.quitApp?.();
 });
 
 window.snowglobe?.onOverlayStateChanged?.((open) => {

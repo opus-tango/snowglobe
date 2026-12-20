@@ -144,6 +144,7 @@ export interface SnowglobeApi {
     callback: (payload: OverlayWeatherMessage) => void,
   ) => () => void;
   onOverlayStateChanged: (callback: (open: boolean) => void) => () => void;
+  quitApp: () => void;
 }
 
 declare global {

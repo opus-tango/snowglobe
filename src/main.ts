@@ -1,7 +1,16 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { app, BrowserWindow, ipcMain, screen } from "electron";
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  nativeImage,
+  screen,
+  Tray,
+  type NativeImage,
+} from "electron";
 import { computeCelestialData } from "./astronomy.js";
+import { createSnowglobeTrayIconPng } from "./tray-icon.js";
 import { fetchWeatherByZip } from "./weather.js";
 import type {
   CelestialData,
@@ -13,7 +22,26 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 let mainWindow: BrowserWindow | null = null;
 let overlayWindow: BrowserWindow | null = null;
+let tray: Tray | null = null;
+let isQuitting = false;
 let latestOverlayWeather: OverlayWeatherMessage | null = null;
+
+function createTrayNativeImage(): NativeImage {
+  const image = nativeImage.createEmpty();
+  image.addRepresentation({
+    scaleFactor: 1,
+    buffer: createSnowglobeTrayIconPng(16),
+  });
+  image.addRepresentation({
+    scaleFactor: 2,
+    buffer: createSnowglobeTrayIconPng(32),
+  });
+  return image;
+}
+
+function createWindowNativeImage(): NativeImage {
+  return nativeImage.createFromBuffer(createSnowglobeTrayIconPng(64));
+}
 
 function isOverlayOpen(): boolean {
   return overlayWindow !== null && !overlayWindow.isDestroyed();
@@ -95,19 +123,27 @@ const closeOverlayWindow = (): void => {
   broadcastOverlayState();
 };
 
-const createMainWindow = (): void => {
+const createMainWindow = (): BrowserWindow => {
   const win = new BrowserWindow({
     width: 1920,
     height: 1080,
     minWidth: 1280,
     minHeight: 720,
     backgroundColor: "#020617",
+    icon: createWindowNativeImage(),
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
+  });
+
+  win.on("close", (event) => {
+    if (!isQuitting) {
+      event.preventDefault();
+      win.hide();
+    }
   });
 
   win.on("closed", () => {
@@ -119,6 +155,49 @@ const createMainWindow = (): void => {
 
   mainWindow = win;
   void win.loadFile("index.html");
+  return win;
+};
+
+const showMainWindow = (): void => {
+  const win =
+    mainWindow && !mainWindow.isDestroyed() ? mainWindow : createMainWindow();
+  if (win.isMinimized()) {
+    win.restore();
+  }
+  win.show();
+  win.focus();
+};
+
+const createTray = (): Tray => {
+  if (tray && !tray.isDestroyed()) {
+    return tray;
+  }
+
+  const nextTray = new Tray(createTrayNativeImage());
+  nextTray.setToolTip("Snowglobe");
+  nextTray.on("click", () => {
+    showMainWindow();
+  });
+  nextTray.on("double-click", () => {
+    showMainWindow();
+  });
+
+  tray = nextTray;
+  return nextTray;
+};
+
+const destroyTray = (): void => {
+  if (tray && !tray.isDestroyed()) {
+    tray.destroy();
+  }
+  tray = null;
+};
+
+const quitApp = (): void => {
+  isQuitting = true;
+  closeOverlayWindow();
+  destroyTray();
+  app.quit();
 };
 
 ipcMain.handle(
@@ -179,29 +258,50 @@ ipcMain.on(
   },
 );
 
-app.whenReady().then(() => {
-  const overlayOnly = process.argv.includes("--overlay");
-  if (overlayOnly) {
-    createOverlayWindow();
-  } else {
-    createMainWindow();
-    createOverlayWindow();
-  }
+ipcMain.on("app:quit", (): void => {
+  quitApp();
+});
 
-  screen.on("display-metrics-changed", syncOverlayBounds);
-  screen.on("display-added", syncOverlayBounds);
-  screen.on("display-removed", syncOverlayBounds);
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
 
-  app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    showMainWindow();
+  });
+
+  app.whenReady().then(() => {
+    createTray();
+
+    const overlayOnly = process.argv.includes("--overlay");
+    if (overlayOnly) {
+      createOverlayWindow();
+    } else {
       createMainWindow();
       createOverlayWindow();
     }
-  });
-});
 
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") {
-    app.quit();
-  }
-});
+    screen.on("display-metrics-changed", syncOverlayBounds);
+    screen.on("display-added", syncOverlayBounds);
+    screen.on("display-removed", syncOverlayBounds);
+
+    app.on("activate", () => {
+      showMainWindow();
+    });
+  });
+
+  app.on("before-quit", () => {
+    isQuitting = true;
+  });
+
+  app.on("will-quit", () => {
+    destroyTray();
+  });
+
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") {
+      app.quit();
+    }
+  });
+}
