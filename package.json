@@ -8,7 +8,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "All rights reserved",
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
@@ -17,5 +17,8 @@
     }
   },
   "packageManager": "pnpm@11.23.0",
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "electron": "^45.8.2"
+  }
 }
