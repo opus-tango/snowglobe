@@ -1,5 +1,10 @@
 import electron = require("electron");
-import type { CelestialData, SnowglobeApi, WeatherResult } from "./types.js";
+import type {
+  CelestialData,
+  OverlayWeatherMessage,
+  SnowglobeApi,
+  WeatherResult,
+} from "./types.js";
 
 const api: SnowglobeApi = {
   getWeatherByZip: (zip: string): Promise<WeatherResult> =>
@@ -15,6 +20,36 @@ const api: SnowglobeApi = {
       longitude,
       timezone,
     ) as Promise<CelestialData>,
+  toggleOverlay: (): Promise<boolean> =>
+    electron.ipcRenderer.invoke("overlay:toggle") as Promise<boolean>,
+  getOverlayState: (): Promise<boolean> =>
+    electron.ipcRenderer.invoke("overlay:getState") as Promise<boolean>,
+  pushOverlayWeather: (payload: OverlayWeatherMessage): void => {
+    electron.ipcRenderer.send("overlay:pushWeather", payload);
+  },
+  onOverlayWeather: (
+    callback: (payload: OverlayWeatherMessage) => void,
+  ): (() => void) => {
+    const listener = (
+      _event: electron.IpcRendererEvent,
+      payload: OverlayWeatherMessage,
+    ) => {
+      callback(payload);
+    };
+    electron.ipcRenderer.on("overlay:weatherUpdated", listener);
+    return () => {
+      electron.ipcRenderer.removeListener("overlay:weatherUpdated", listener);
+    };
+  },
+  onOverlayStateChanged: (callback: (open: boolean) => void): (() => void) => {
+    const listener = (_event: electron.IpcRendererEvent, open: boolean) => {
+      callback(open);
+    };
+    electron.ipcRenderer.on("overlay:stateChanged", listener);
+    return () => {
+      electron.ipcRenderer.removeListener("overlay:stateChanged", listener);
+    };
+  },
 };
 
 electron.contextBridge.exposeInMainWorld("snowglobe", api);

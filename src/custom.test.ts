@@ -171,6 +171,7 @@ describe("extractCustomConditionsFromWeather", () => {
         windCompass: "SW",
         cloudCoverPercent: 75,
         precipitationInches: 0.125,
+        visibilityMeters: 12000,
         weatherCode: 61,
         conditionLabel: "Light Rain",
         category: "rain",

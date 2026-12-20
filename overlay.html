@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" class="overlay-transparent">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'"
+    />
+    <meta
+      http-equiv="X-Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'"
+    />
+    <title>Snowglobe — Weather Overlay</title>
+    <link rel="stylesheet" href="./dist/styles.css" />
+  </head>
+  <body class="overlay-transparent overlay-body">
+    <canvas
+      id="overlay-canvas"
+      class="overlay-canvas"
+      aria-hidden="true"
+    ></canvas>
+    <script type="module" src="./dist/overlay.js"></script>
+  </body>
+</html>

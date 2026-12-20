@@ -103,6 +103,7 @@ export interface CurrentConditions {
   windCompass: string;
   cloudCoverPercent: number;
   precipitationInches: number;
+  visibilityMeters: number | null;
   weatherCode: number;
   conditionLabel: string;
   category: WeatherCategory;
@@ -123,6 +124,12 @@ export type WeatherResult =
   | { ok: true; data: WeatherData }
   | { ok: false; error: string };
 
+export interface OverlayWeatherMessage {
+  mode: WeatherMode;
+  weather: WeatherData | null;
+  zip: string | null;
+}
+
 export interface SnowglobeApi {
   getWeatherByZip: (zip: string) => Promise<WeatherResult>;
   getCelestialPosition: (
@@ -130,6 +137,13 @@ export interface SnowglobeApi {
     longitude: number,
     timezone?: string,
   ) => Promise<CelestialData>;
+  toggleOverlay: () => Promise<boolean>;
+  getOverlayState: () => Promise<boolean>;
+  pushOverlayWeather: (payload: OverlayWeatherMessage) => void;
+  onOverlayWeather: (
+    callback: (payload: OverlayWeatherMessage) => void,
+  ) => () => void;
+  onOverlayStateChanged: (callback: (open: boolean) => void) => () => void;
 }
 
 declare global {

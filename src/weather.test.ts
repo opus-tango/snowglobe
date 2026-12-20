@@ -41,6 +41,7 @@ const SAMPLE_FORECAST = {
     cloud_cover: 9,
     wind_speed_10m: 11.9,
     wind_direction_10m: 254,
+    visibility: 24140,
   },
   daily: {
     temperature_2m_max: [43.1],
@@ -228,6 +229,7 @@ describe("fetchWeatherByZip", () => {
         windCompass: "WSW",
         cloudCoverPercent: 9,
         precipitationInches: 0,
+        visibilityMeters: 24140,
         weatherCode: 0,
         conditionLabel: "Clear Sky",
         category: "clear-day",

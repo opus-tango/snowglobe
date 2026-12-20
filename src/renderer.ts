@@ -89,6 +89,7 @@ const appBody = getElement<HTMLBodyElement>("app-body");
 const headerSubtitle = getElement<HTMLParagraphElement>("header-subtitle");
 const appFooter = getElement<HTMLElement>("app-footer");
 
+const overlayToggleBtn = getElement<HTMLButtonElement>("overlay-toggle-btn");
 const modeLiveBtn = getElement<HTMLButtonElement>("mode-live-btn");
 const modeCustomBtn = getElement<HTMLButtonElement>("mode-custom-btn");
 const unitFBtn = getElement<HTMLButtonElement>("unit-f-btn");
@@ -312,6 +313,46 @@ function renderModeButtons(): void {
   applySegmentedState(modeCustomBtn, currentMode === "custom");
 }
 
+function renderOverlayToggle(open: boolean): void {
+  overlayToggleBtn.setAttribute("aria-pressed", String(open));
+  overlayToggleBtn.textContent = open ? "Overlay On" : "Overlay Off";
+  overlayToggleBtn.classList.remove(
+    "border-sky-400/50",
+    "bg-sky-500/20",
+    "text-sky-200",
+    "border-white/10",
+    "bg-white/5",
+    "text-slate-300",
+  );
+  if (open) {
+    overlayToggleBtn.classList.add(
+      "border-sky-400/50",
+      "bg-sky-500/20",
+      "text-sky-200",
+    );
+  } else {
+    overlayToggleBtn.classList.add(
+      "border-white/10",
+      "bg-white/5",
+      "text-slate-300",
+    );
+  }
+}
+
+function pushWeatherToOverlay(
+  weather: WeatherData | null,
+  mode: WeatherMode = currentMode,
+): void {
+  window.snowglobe?.pushOverlayWeather?.({
+    mode,
+    weather,
+    zip:
+      mode === "live"
+        ? weather?.location.zip || zipInput.value.trim() || loadStoredZip()
+        : null,
+  });
+}
+
 function renderDayNightButtons(): void {
   applySegmentedState(customDayBtn, customConditions.isDay);
   applySegmentedState(customNightBtn, !customConditions.isDay);
@@ -497,6 +538,8 @@ function renderWeather(data: WeatherData, isCustom: boolean): void {
   emptyState.classList.add("hidden");
   loadingState.classList.add("hidden");
   weatherCard.classList.remove("hidden");
+
+  pushWeatherToOverlay(data, isCustom ? "custom" : "live");
 }
 
 function getActivePreset(): ConditionPreset | null {
@@ -893,6 +936,7 @@ function applyMode(mode: WeatherMode, fetchIfNeeded = true): void {
   loadingState.classList.add("hidden");
   emptyState.classList.remove("hidden");
   setBackgroundCategory(null);
+  pushWeatherToOverlay(null, "live");
   zipInput.focus();
 }
 
@@ -977,10 +1021,25 @@ async function refreshLiveCelestialPosition(): Promise<void> {
       astronomy,
     };
     renderAstronomy(liveWeather, false);
+    pushWeatherToOverlay(liveWeather, "live");
   } catch {
     // Keep last computed celestial positions on transient IPC failure
   }
 }
+
+overlayToggleBtn.addEventListener("click", () => {
+  void window.snowglobe?.toggleOverlay?.().then((open) => {
+    renderOverlayToggle(open);
+  });
+});
+
+window.snowglobe?.onOverlayStateChanged?.((open) => {
+  renderOverlayToggle(open);
+});
+
+void window.snowglobe?.getOverlayState?.().then((open) => {
+  renderOverlayToggle(open);
+});
 
 initCustomControls();
 renderUnitButtons();

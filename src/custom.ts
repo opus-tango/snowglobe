@@ -324,6 +324,7 @@ export function buildCustomWeatherData(
       windCompass: degreesToCompass(conditions.windDirectionDeg),
       cloudCoverPercent: conditions.cloudCoverPercent,
       precipitationInches: conditions.precipitationInches,
+      visibilityMeters: null,
       weatherCode: conditions.weatherCode,
       conditionLabel: wmo.label,
       category: wmo.category,

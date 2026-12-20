@@ -50,6 +50,7 @@ interface OpenMeteoForecastResponse {
     cloud_cover: number;
     wind_speed_10m: number;
     wind_direction_10m: number;
+    visibility?: number;
   };
   daily?: {
     temperature_2m_max?: number[];
@@ -246,6 +247,7 @@ async function fetchOpenMeteoConditions(
       "cloud_cover",
       "wind_speed_10m",
       "wind_direction_10m",
+      "visibility",
     ].join(","),
   );
   url.searchParams.set("daily", "temperature_2m_max,temperature_2m_min");
@@ -285,6 +287,11 @@ async function fetchOpenMeteoConditions(
       windCompass: degreesToCompass(current.wind_direction_10m),
       cloudCoverPercent: current.cloud_cover,
       precipitationInches: current.precipitation,
+      visibilityMeters:
+        typeof current.visibility === "number" &&
+        Number.isFinite(current.visibility)
+          ? current.visibility
+          : null,
       weatherCode: current.weather_code,
       conditionLabel: wmo.label,
       category: wmo.category,
