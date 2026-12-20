@@ -340,6 +340,7 @@ function renderOverlayToggle(open: boolean): void {
   }
 }
 
+/** Pushes the active dashboard weather state to the desktop overlay over IPC. */
 function pushWeatherToOverlay(
   weather: WeatherData | null,
   mode: WeatherMode = currentMode,
@@ -424,6 +425,10 @@ function applyHorizonBadge(
   badge.classList.add(...(isAboveHorizon ? aboveClasses : belowClasses));
 }
 
+/**
+ * Updates the sky diagram SVG, Sun/Moon status badges, and rise/set rows.
+ * Hides rise/set rows in custom mode since simulated inputs have no geographic location.
+ */
 function renderAstronomy(data: WeatherData, isCustom: boolean): void {
   const { astronomy, current } = data;
   const { sun, moon } = astronomy;
@@ -495,6 +500,7 @@ function renderAstronomy(data: WeatherData, isCustom: boolean): void {
   }
 }
 
+/** Populates the weather card, theme background, and astronomy panel, then mirrors state to the overlay. */
 function renderWeather(data: WeatherData, isCustom: boolean): void {
   const { location, current } = data;
   const unitLabel = `°${currentUnit}`;
@@ -543,6 +549,10 @@ function renderWeather(data: WeatherData, isCustom: boolean): void {
   pushWeatherToOverlay(data, isCustom ? "custom" : "live");
 }
 
+/**
+ * Returns the preset matching `customConditions`, preferring `selectedPresetId` when its
+ * conditions still match and otherwise scanning all presets by value equality.
+ */
 function getActivePreset(): ConditionPreset | null {
   const all = getAllPresets();
   if (selectedPresetId) {
@@ -730,6 +740,7 @@ function updateCustomConditions(patch: Partial<CustomConditionsInput>): void {
   renderCustomView();
 }
 
+/** Applies `MEASUREMENT_BOUNDS` to the 14 custom sliders, populates WMO options, and binds preset handlers. */
 function initCustomControls(): void {
   const sliderConfigs: Array<
     [HTMLInputElement, Exclude<keyof CustomConditionsInput, "weatherCode" | "isDay">]
@@ -838,6 +849,10 @@ function initCustomControls(): void {
   syncCustomInputsFromState();
 }
 
+/**
+ * Fetches live weather for `rawZip` via IPC. Uses a monotonic `activeRequestId` to discard
+ * stale responses if the user submits another ZIP or switches to custom mode mid-flight.
+ */
 async function loadWeather(rawZip: string): Promise<void> {
   const trimmed = rawZip.trim();
   if (!trimmed) {
@@ -883,6 +898,11 @@ async function loadWeather(rawZip: string): Promise<void> {
   }
 }
 
+/**
+ * Switches between `"live"` and `"custom"` modes, updating persisted state and visible panels.
+ * Invalidates in-flight live requests when entering custom mode and auto-loads cached or
+ * stored ZIP weather when returning to live mode.
+ */
 function applyMode(mode: WeatherMode, fetchIfNeeded = true): void {
   currentMode = mode;
   saveStoredMode(mode);
@@ -995,6 +1015,7 @@ document.querySelectorAll<HTMLButtonElement>("[data-sample-zip]").forEach((btn) 
   });
 });
 
+/** Recomputes Sun/Moon positions every minute for the active live location without refetching weather. */
 async function refreshLiveCelestialPosition(): Promise<void> {
   if (currentMode !== "live" || isLoading || !liveWeather) {
     return;

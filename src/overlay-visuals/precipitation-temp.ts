@@ -4,6 +4,7 @@ import type {
   ViewportSize,
 } from "../overlay-visual-types.js";
 
+/** Draws velocity-aligned tapered rain streaks whose length scales with speed while width stays constant. */
 function drawRain(ctx: CanvasRenderingContext2D, state: PrecipitationFrameState): void {
   // The local x-axis runs from the trailing end (-1) to the droplet (0).
   const streak = ctx.createLinearGradient(-1, 0, 0, 0);
@@ -50,6 +51,7 @@ function drawCrystal(ctx: CanvasRenderingContext2D, radius: number, branched: bo
   ctx.stroke();
 }
 
+/** Draws glowing snow flakes, adding a 6-arm crystal core only to foreground (`depth >= 0.85`) flakes. */
 function drawSnow(ctx: CanvasRenderingContext2D, state: PrecipitationFrameState): void {
   const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, 1.65);
   halo.addColorStop(0, "rgba(255, 255, 255, 0.98)");
@@ -76,6 +78,7 @@ function drawSnow(ctx: CanvasRenderingContext2D, state: PrecipitationFrameState)
   }
 }
 
+/** Renders active rain streaks or snowflakes onto `ctx` (no-op when `state.kind === "none"`). */
 export function drawPrecipitationOverlay(
   ctx: CanvasRenderingContext2D,
   viewport: ViewportSize,
@@ -127,6 +130,10 @@ function drawFrost(ctx: CanvasRenderingContext2D): void {
   drawCrystal(ctx, 6, true);
 }
 
+/**
+ * Renders the bottom-edge temperature indicator: a shallow warm orange (`hot`) or icy blue
+ * (`cold`) radial glow plus threshold-revealed dew drops or frost crystals as humidity rises.
+ */
 export function drawTemperatureOverlay(
   ctx: CanvasRenderingContext2D,
   viewport: ViewportSize,

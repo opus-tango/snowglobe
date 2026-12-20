@@ -26,6 +26,7 @@ let tray: Tray | null = null;
 let isQuitting = false;
 let latestOverlayWeather: OverlayWeatherMessage | null = null;
 
+/** Builds a multi-resolution (1x/2x) tray icon so HiDPI taskbars stay sharp. */
 function createTrayNativeImage(): NativeImage {
   const image = nativeImage.createEmpty();
   image.addRepresentation({
@@ -62,6 +63,12 @@ function syncOverlayBounds(): void {
   overlayWindow.setBounds({ x, y, width, height });
 }
 
+/**
+ * Creates (or returns) the full-screen transparent desktop overlay on the primary display.
+ * Configures click-through input forwarding, screen-saver z-order, and all-workspace
+ * visibility so the overlay remains ambient without intercepting mouse or keyboard focus.
+ * Replays `latestOverlayWeather` once loaded so toggled overlays sync immediately.
+ */
 const createOverlayWindow = (): BrowserWindow => {
   if (overlayWindow && !overlayWindow.isDestroyed()) {
     return overlayWindow;
@@ -123,6 +130,11 @@ const closeOverlayWindow = (): void => {
   broadcastOverlayState();
 };
 
+/**
+ * Creates the main weather dashboard window.
+ * Intercepts user close events to hide into the system tray while `isQuitting` is false;
+ * when actually destroyed on quit, tears down the overlay window as well.
+ */
 const createMainWindow = (): BrowserWindow => {
   const win = new BrowserWindow({
     width: 1920,

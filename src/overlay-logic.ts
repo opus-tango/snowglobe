@@ -353,6 +353,11 @@ function sunRayStrength(cover: number): number {
   return clamp((1 - cover) / (1 - STEADY_SUN_COVER), 0, 1);
 }
 
+/**
+ * Computes sun-ray visibility in `[0, 1]` for a given cloud `cover` and cycle `phase` `[0, 1)`.
+ * Stays steady at `1` through `STEADY_SUN_COVER` (30%) and `0` at 100%; in between, produces
+ * a feathered break whose duration and peak brightness shrink as cloud cover increases.
+ */
 function sunRayVisibility(cover: number, phase: number): number {
   const strength = sunRayStrength(cover);
   if (strength === 0 || strength === 1) return strength;
@@ -500,6 +505,7 @@ export function createEmptyTargetState(): OverlayTargetState {
   };
 }
 
+/** Translates `WeatherData` (or `null`) into the normalized `OverlayTargetState` the simulation eases toward. */
 export function deriveOverlayTarget(weather: WeatherData | null): OverlayTargetState {
   if (!weather) {
     return createEmptyTargetState();
@@ -547,6 +553,10 @@ export function deriveOverlayTarget(weather: WeatherData | null): OverlayTargetS
   };
 }
 
+/**
+ * Seeds three parallax cloud layers evenly spaced across `viewport.width` plus off-screen
+ * wrap margins so cloud density stays comparable across standard and ultrawide displays.
+ */
 function generateCloudShapes(viewport: ViewportSize): CloudShapeItem[] {
   const rng = createSeededRandom(0x5a0b10be);
   const shapes: CloudShapeItem[] = [];
@@ -587,6 +597,7 @@ function generateCloudShapes(viewport: ViewportSize): CloudShapeItem[] {
   return shapes;
 }
 
+/** Seeds three parallax layers of fog wisps using a fixed PRNG seed for stable silhouettes. */
 function generateFogWisps(viewport: ViewportSize): FogWispItem[] {
   const rng = createSeededRandom(0xf0612345);
   const wisps: FogWispItem[] = [];
@@ -656,6 +667,10 @@ export function getTargetParticleCount(
   return Math.round(14 + clamp(intensity, 0, 1) * 53);
 }
 
+/**
+ * Creates a rain or snow particle with depth-scaled speed and horizontal spawn margins
+ * wide enough that wind-slanted precipitation enters cleanly from the side edges.
+ */
 function spawnParticle(
   kind: Exclude<PrecipitationKind, "none">,
   viewport: ViewportSize,
@@ -723,6 +738,10 @@ export function createOverlaySimulation(
   };
 }
 
+/**
+ * Updates simulation geometry after a viewport resize: regenerates viewport-proportioned
+ * clouds and fog wisps while proportionally rescaling active precipitation particles.
+ */
 export function resizeOverlaySimulation(
   sim: OverlaySimulation,
   viewport: ViewportSize,
@@ -742,6 +761,10 @@ export function resizeOverlaySimulation(
   }
 }
 
+/**
+ * Updates the simulation's target weather state. Clears active particles only on a direct
+ * rain↔snow switch; transitions to `"none"` keep `activePrecipKind` until intensity eases to 0.
+ */
 export function setOverlayWeatherTarget(
   sim: OverlaySimulation,
   weather: WeatherData | null,
@@ -805,6 +828,11 @@ function hasIntermittentSun({ eased }: OverlaySimulation): boolean {
   return eased.sunGlowMultiplier > 0 && eased.cloudDensity > STEADY_SUN_COVER && eased.cloudDensity < 1;
 }
 
+/**
+ * Advances the overlay simulation by `dtSec` (clamped to `0.1s` to prevent jumps after
+ * frame stalls): eases weather intensities, integrates intermittent sun-ray phase, drifts
+ * parallax clouds and fog, and steps/wraps precipitation particles.
+ */
 export function stepOverlaySimulation(
   sim: OverlaySimulation,
   dtSec: number,
@@ -941,6 +969,7 @@ export interface OverlayRenderFrames {
   temperature: TemperatureFrameState;
 }
 
+/** Builds the per-layer render snapshots consumed by `src/overlay-visuals/*` from eased state. */
 export function buildOverlayRenderFrames(
   sim: OverlaySimulation,
 ): OverlayRenderFrames {

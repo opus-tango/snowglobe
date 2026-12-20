@@ -58,6 +58,8 @@ export function buildSkyPathData(points: readonly SkyPoint[]): string {
 
 /**
  * Renders an SVG disc representing the Moon's illuminated phase (Northern Hemisphere view).
+ * Uses two arcs between the north/south poles—a circular outer limb and an elliptical
+ * terminator whose horizontal radius shrinks to a straight line at quarter phase.
  */
 export function renderMoonPhaseSvg(
   fraction: number,

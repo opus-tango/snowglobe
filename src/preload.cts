@@ -1,3 +1,8 @@
+/**
+ * Preload script compiled as CommonJS (`preload.cjs`) because Electron sandboxed
+ * preloads require CJS. Exposes the typed `window.snowglobe` IPC bridge without
+ * leaking raw `ipcRenderer` access to renderer pages.
+ */
 import electron = require("electron");
 import type {
   CelestialData,

@@ -39,7 +39,9 @@ export interface MoonData {
   azimuthCompass: string;
   altitudeDeg: number;
   isAboveHorizon: boolean;
+  /** Illuminated fraction of the lunar disc in [0, 1]. */
   illuminationFraction: number;
+  /** Normalized lunar cycle phase in [0, 1) where 0 = New Moon and 0.5 = Full Moon. */
   phase: number;
   phaseLabel: string;
   waxing: boolean;
@@ -130,6 +132,7 @@ export interface OverlayWeatherMessage {
   zip: string | null;
 }
 
+/** Preload-exposed IPC bridge available to sandboxed renderers on `window.snowglobe`. */
 export interface SnowglobeApi {
   getWeatherByZip: (zip: string) => Promise<WeatherResult>;
   getCelestialPosition: (
@@ -140,9 +143,11 @@ export interface SnowglobeApi {
   toggleOverlay: () => Promise<boolean>;
   getOverlayState: () => Promise<boolean>;
   pushOverlayWeather: (payload: OverlayWeatherMessage) => void;
+  /** Subscribes to overlay weather updates; returns an unsubscribe callback. */
   onOverlayWeather: (
     callback: (payload: OverlayWeatherMessage) => void,
   ) => () => void;
+  /** Subscribes to overlay open/close state changes; returns an unsubscribe callback. */
   onOverlayStateChanged: (callback: (open: boolean) => void) => () => void;
   quitApp: () => void;
 }

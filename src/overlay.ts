@@ -87,6 +87,10 @@ function loadStoredCustomWeather(): WeatherData {
   }
 }
 
+/**
+ * Matches the canvas backing store to the viewport at up to 2× DPR (capped at 2 to limit
+ * full-screen fill cost on high-DPI displays) and resizes the simulation.
+ */
 function syncCanvasSize(): void {
   viewportWidth = Math.max(window.innerWidth, 1);
   viewportHeight = Math.max(window.innerHeight, 1);
@@ -101,6 +105,7 @@ function syncCanvasSize(): void {
   resizeOverlaySimulation(sim, { width: viewportWidth, height: viewportHeight });
 }
 
+/** Clears to full transparency and draws all five visual layers back-to-front. */
 function renderFrame(): void {
   // Always clear to full transparency before drawing each frame.
   ctx.save();
@@ -126,6 +131,7 @@ function stopAnimationLoop(): void {
   lastFrameMs = null;
 }
 
+/** rAF callback that advances and draws one frame, stopping automatically once the scene settles. */
 function tick(nowMs: number): void {
   rafId = null;
   const dtSec =
@@ -142,6 +148,7 @@ function tick(nowMs: number): void {
   }
 }
 
+/** Starts the rAF loop when movement/easing is active, or paints a single idle frame and halts. */
 function scheduleRender(): void {
   if (shouldContinueAnimating(sim)) {
     if (rafId === null) {
@@ -161,6 +168,7 @@ function applyWeather(weather: WeatherData | null): void {
   scheduleRender();
 }
 
+/** Applies an IPC weather update from the main window, falling back to storage or a live fetch if omitted. */
 function applyOverlayMessage(message: OverlayWeatherMessage): void {
   currentMode = message.mode;
   if (message.zip) {
@@ -183,6 +191,10 @@ function applyOverlayMessage(message: OverlayWeatherMessage): void {
   }
 }
 
+/**
+ * Fetches live weather independently of the dashboard (used on startup in `--overlay` mode
+ * and on the 12-minute refresh timer). Drops stale responses via `fetchSequence`.
+ */
 async function fetchLiveWeather(zip: string): Promise<void> {
   if (currentMode !== "live" || !zip.trim() || !window.snowglobe) {
     return;
@@ -210,6 +222,7 @@ async function fetchLiveWeather(zip: string): Promise<void> {
   }
 }
 
+/** Recomputes live Sun/Moon positions every minute without refetching remote weather data. */
 async function refreshLiveCelestial(): Promise<void> {
   if (currentMode !== "live" || !liveWeather || !window.snowglobe) {
     return;
@@ -238,6 +251,7 @@ async function refreshLiveCelestial(): Promise<void> {
   }
 }
 
+/** Restores mode, ZIP, and custom conditions from `localStorage` on startup or cross-window edits. */
 function hydrateFromStorage(): void {
   currentMode = loadStoredMode();
   currentZip = loadStoredZip();

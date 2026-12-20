@@ -118,12 +118,17 @@ const US_STATE_ABBREVIATIONS: Record<string, string> = {
   "Puerto Rico": "PR",
 };
 
+/** Extracts a 5-digit US ZIP code from `rawInput` (accepting ZIP+4), or returns `null` if invalid. */
 export function normalizeZipCode(rawInput: string): string | null {
   const trimmed = rawInput.trim();
   const match = /^(\d{5})(?:-\d{4})?$/.exec(trimmed);
   return match?.[1] ?? null;
 }
 
+/**
+ * Primary US ZIP geocoder via Zippopotam.us.
+ * Returns `null` on 404 or unusable coordinates; throws on other HTTP/network failures.
+ */
 async function lookupZipViaZippopotam(
   zip: string,
   fetchImpl: typeof fetch,
@@ -162,6 +167,7 @@ async function lookupZipViaZippopotam(
   };
 }
 
+/** Fallback US ZIP geocoder via Open-Meteo, normalizing full state names to 2-letter codes. */
 async function lookupZipViaOpenMeteo(
   zip: string,
   fetchImpl: typeof fetch,
@@ -199,6 +205,11 @@ async function lookupZipViaOpenMeteo(
   };
 }
 
+/**
+ * Resolves a 5-digit US ZIP to coordinates using Zippopotam first and Open-Meteo as fallback.
+ * If the primary request errored and the fallback finds no match, rethrows the primary error
+ * so upstream outages are not misreported as "ZIP not found".
+ */
 async function resolveZipCode(
   zip: string,
   fetchImpl: typeof fetch,
@@ -228,6 +239,10 @@ async function resolveZipCode(
   }
 }
 
+/**
+ * Fetches current weather and today's high/low from Open-Meteo in imperial units (°F, mph, in).
+ * Also returns `utcOffsetSeconds` so astronomy calculations align to the location's local day.
+ */
 async function fetchOpenMeteoConditions(
   location: WeatherLocation,
   fetchImpl: typeof fetch,
@@ -303,6 +318,11 @@ async function fetchOpenMeteoConditions(
   };
 }
 
+/**
+ * Validates `rawZip`, resolves US coordinates, fetches current conditions, and computes
+ * Sun/Moon astronomy. Returns a `WeatherResult` with user-facing errors instead of throwing;
+ * accepts `options.fetchImpl` and `options.now` for deterministic tests.
+ */
 export async function fetchWeatherByZip(
   rawZip: string,
   options: FetchWeatherOptions = {},

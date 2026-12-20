@@ -35,6 +35,11 @@ function roundTo(value: number, decimals: number): number {
   return Object.is(rounded, -0) ? 0 : rounded;
 }
 
+/**
+ * Resolves the UTC offset in minutes for `date` at the target location, preferring an
+ * explicit `utcOffsetSeconds` and otherwise deriving it from an IANA `timezone` via `Intl`.
+ * Truncates `date` to whole seconds before differencing because `Intl` parts omit milliseconds.
+ */
 export function getUtcOffsetMinutes(
   date: Date,
   timezone?: string,
@@ -84,6 +89,10 @@ export function getUtcOffsetMinutes(
   }
 }
 
+/**
+ * Returns UTC epoch ms for local midnight at `utcOffsetMinutes`, or a centered 24-hour
+ * window (`date - 12h`) when no timezone offset is available.
+ */
 function computeDayStartMs(date: Date, utcOffsetMinutes?: number): number {
   if (utcOffsetMinutes !== undefined) {
     const offsetMs = utcOffsetMinutes * 60_000;
@@ -92,6 +101,7 @@ function computeDayStartMs(date: Date, utcOffsetMinutes?: number): number {
   return date.getTime() - DAY_MS / 2;
 }
 
+/** Samples Sun and Moon azimuth/altitude every 30 minutes across 24 hours (49 points inclusive). */
 function sampleDailyPaths(
   dayStartMs: number,
   latitude: number,
@@ -119,6 +129,10 @@ function sampleDailyPaths(
   return { sunPath, moonPath };
 }
 
+/**
+ * Computes current Sun and Moon positions, rise/set times, lunar phase/illumination,
+ * and 24-hour sky paths for `date` at `(latitude, longitude)`.
+ */
 export function computeCelestialData(
   date: Date,
   latitude: number,

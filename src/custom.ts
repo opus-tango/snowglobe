@@ -199,6 +199,10 @@ function clampNumber(
   return Object.is(rounded, -0) ? 0 : rounded;
 }
 
+/**
+ * Coerces and clamps untrusted or partial condition input into `MEASUREMENT_BOUNDS`
+ * and valid WMO codes, falling back field-by-field to `fallback`.
+ */
 export function sanitizeCustomConditions(
   raw: unknown,
   fallback: Readonly<CustomConditionsInput> = DEFAULT_CUSTOM_CONDITIONS,
@@ -293,6 +297,11 @@ export function sanitizeCustomConditions(
   };
 }
 
+/**
+ * Synthesizes a `WeatherData` payload from custom slider values so the dashboard and
+ * overlay can consume live and simulated conditions identically. Leaves rise/set times
+ * and 24-hour sky paths empty because simulated conditions have no geographic coordinates.
+ */
 export function buildCustomWeatherData(
   rawConditions: CustomConditionsInput,
   presetName?: string | null,
@@ -368,6 +377,10 @@ export function buildCustomWeatherData(
   };
 }
 
+/**
+ * Extracts editable `CustomConditionsInput` from live `WeatherData` ("Copy from Live"),
+ * synthesizing ±6°F high/low bounds when daily extremes are absent.
+ */
 export function extractCustomConditionsFromWeather(
   data: WeatherData,
 ): CustomConditionsInput {
@@ -392,6 +405,10 @@ export function extractCustomConditionsFromWeather(
   });
 }
 
+/**
+ * Value-equality check for preset matching, rounding fractional fields
+ * (`precipitationInches`, `moonPhase`) to hundredths to avoid floating-point drift.
+ */
 export function conditionsEqual(
   a: CustomConditionsInput,
   b: CustomConditionsInput,
@@ -452,6 +469,11 @@ function defaultCreatePresetId(): string {
   return `user-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/**
+ * Validates `rawName` (non-empty, within `MAX_PRESET_NAME_LENGTH`, not shadowing a built-in
+ * seasonal preset) and returns a new preset array—updating in place on a case-insensitive
+ * name match or appending a new preset.
+ */
 export function saveUserPreset(
   existingUserPresets: readonly ConditionPreset[],
   rawName: string,
@@ -520,6 +542,11 @@ export function deleteUserPreset(
   return existingUserPresets.filter((preset) => preset.id !== presetId);
 }
 
+/**
+ * Safely deserializes saved user presets from `localStorage`, dropping malformed entries,
+ * built-in name collisions, and duplicate IDs/names (case-insensitive) while sanitizing
+ * every preset's measurements.
+ */
 export function parseStoredUserPresets(rawJson: string | null): ConditionPreset[] {
   if (!rawJson) {
     return [];

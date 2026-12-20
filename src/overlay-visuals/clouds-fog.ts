@@ -4,7 +4,7 @@ import type {
   ViewportSize,
 } from "../overlay-visual-types.js";
 
-// Unit gradients can be reused under each puff's local transform.
+/** Builds a unit-radius feathered radial gradient (`r = 1`) reused across puffs via transforms. */
 function feather(
   ctx: CanvasRenderingContext2D,
   color: string,
@@ -20,6 +20,11 @@ function feather(
   return gradient;
 }
 
+/**
+ * Draws a feathered elliptical lobe in the current coordinate space, optionally sheared by
+ * `slope` and vertically squashed/faded against `bandBottom` so clouds stay within the top
+ * band without a `destination-in` mask (which would erase earlier overlay layers).
+ */
 function puff(
   ctx: CanvasRenderingContext2D,
   fill: CanvasGradient,
@@ -31,8 +36,6 @@ function puff(
   bandBottom = Infinity,
   slope = 0,
 ): void {
-  // Fit the transparent end of the gradient to the band, fading out lobes
-  // as they sink below it. A destination-in mask would erase other effects.
   const top = y - ry;
   const radius = (Math.min(y + ry, bandBottom) - top) / 2;
   if (radius <= 0) return;
@@ -45,6 +48,10 @@ function puff(
   ctx.restore();
 }
 
+/**
+ * Renders the top-edge cloud band across three parallax layers: an overcast base haze
+ * above 50% cover plus deterministic multi-lobe cloud crowns warmed by `state.warmTint`.
+ */
 export function drawCloudsOverlay(
   ctx: CanvasRenderingContext2D,
   viewport: ViewportSize,
@@ -110,6 +117,10 @@ export function drawCloudsOverlay(
   ctx.restore();
 }
 
+/**
+ * Renders three parallax layers of sinuous fog wisps across `viewport`, aligning each wisp
+ * with wind direction via overlapping ellipses tangent to a seeded wave.
+ */
 export function drawFogOverlay(
   ctx: CanvasRenderingContext2D,
   viewport: ViewportSize,

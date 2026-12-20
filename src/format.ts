@@ -5,6 +5,7 @@ export interface WmoDescription {
   category: WeatherCategory;
 }
 
+/** Maps a bearing in degrees (any finite angle) to the nearest 16-point compass label. */
 export function degreesToCompass(degrees: number): string {
   const directions = [
     "N",
@@ -29,6 +30,7 @@ export function degreesToCompass(degrees: number): string {
   return directions[index] ?? "N";
 }
 
+/** Maps a WMO weather interpretation code and day/night flag to a display label and theme category. */
 export function describeWmoCode(code: number, isDay: boolean): WmoDescription {
   switch (code) {
     case 0:
@@ -130,6 +132,10 @@ export function formatPrecip(inches: number, unit: TemperatureUnit): string {
   return `${inches.toFixed(2)} in`;
 }
 
+/**
+ * Formats Open-Meteo's local `YYYY-MM-DDTHH:MM` observation string into 12-hour text
+ * without constructing a `Date`, preventing host-timezone conversion shifts.
+ */
 export function formatObservationTime(
   isoLocal: string,
   tzAbbrev: string,
@@ -171,6 +177,7 @@ export function formatTempSummary(
   return parts.join("  ·  ");
 }
 
+/** Maps a normalized lunar phase in `[0, 1)` (0 = new, 0.5 = full) to one of the 8 standard names. */
 export function describeMoonPhase(phase: number): string {
   const normalized = ((phase % 1) + 1) % 1;
   if (normalized < 0.03 || normalized >= 0.97) {
@@ -197,6 +204,7 @@ export function describeMoonPhase(phase: number): string {
   return "Waning Crescent";
 }
 
+/** Approximates illuminated lunar disc fraction in `[0, 1]` from phase `[0, 1)`. */
 export function moonPhaseToIllumination(phase: number): number {
   const normalized = ((phase % 1) + 1) % 1;
   return (1 - Math.cos(2 * Math.PI * normalized)) / 2;
@@ -214,6 +222,10 @@ export function formatAzimuth(azimuthDeg: number, compass: string): string {
   return `${rounded}° ${compass}`;
 }
 
+/**
+ * Formats a UTC ISO timestamp in the given IANA `timezone`, falling back to UTC on invalid
+ * timezone identifiers and returning `"—"` when missing or unparseable.
+ */
 export function formatCelestialTime(
   isoUtc: string | null,
   timezone?: string,

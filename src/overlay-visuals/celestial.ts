@@ -14,6 +14,10 @@ const shafts = [
   [0.29, 0.42, 0.04, 0.58],
 ] as const;
 
+/**
+ * Draws the fan of light shafts radiating from a celestial body's edge origin.
+ * Feathers shaft edges by stacking 5 nested wedges at low alpha instead of using canvas blur.
+ */
 function drawRays(
   ctx: CanvasRenderingContext2D,
   body: CelestialBodyVisual,
@@ -53,6 +57,10 @@ function drawRays(
   }
 }
 
+/**
+ * Draws one celestial body's elongated edge glow and optional light shafts.
+ * Warms solar hues near the horizon (0°..18°) and attenuates lunar brightness by phase and daylight.
+ */
 function drawBody(ctx: CanvasRenderingContext2D, body: CelestialBodyVisual, size: number): void {
   if (!body.visible || (body.glowStrength <= 0.002 && body.rayVisibility <= 0.002)) return;
 
@@ -93,6 +101,7 @@ function drawBody(ctx: CanvasRenderingContext2D, body: CelestialBodyVisual, size
   ctx.restore();
 }
 
+/** Renders Sun and Moon positional edge glows and inward light rays onto `ctx`. */
 export function drawCelestialOverlay(
   ctx: CanvasRenderingContext2D,
   viewport: ViewportSize,

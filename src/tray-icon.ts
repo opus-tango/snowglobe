@@ -41,6 +41,10 @@ function makePngChunk(type: string, data: Uint8Array): Buffer {
   return chunk;
 }
 
+/**
+ * Encodes an 8-bit RGBA pixel buffer into a PNG using Node's built-in zlib (filter type None).
+ * Exists so Snowglobe can generate tray and window icons procedurally without shipping binary assets.
+ */
 export function encodePng(
   width: number,
   height: number,
@@ -118,6 +122,7 @@ function blendOver(dst: RgbaColor, src: RgbaColor): RgbaColor {
   };
 }
 
+/** Evaluates the procedural snowglobe icon color at normalized `24×24` design coordinates `(u, v)`. */
 function sampleSnowglobe(u: number, v: number): RgbaColor {
   // Sample in normalized 24x24 design coordinates matching the Snowglobe logo.
   const cx = 12;
@@ -178,6 +183,10 @@ function sampleSnowglobe(u: number, v: number): RgbaColor {
   return color;
 }
 
+/**
+ * Rasterizes the snowglobe icon into a `size × size` RGBA buffer using 4×4 supersampling
+ * with premultiplied alpha averaging so 16px and 32px tray icons have clean anti-aliased edges.
+ */
 export function renderSnowglobeIconRgba(size: number): Uint8Array {
   if (size <= 0 || !Number.isInteger(size)) {
     throw new Error(`Invalid icon size: ${size}`);
