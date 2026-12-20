@@ -91,7 +91,7 @@ export function drawCloudsOverlay(
       ctx.translate(shape.x, y);
       ctx.scale(width, height);
       ctx.globalAlpha *= opacity * shape.alpha;
-      puff(ctx, underside, 0.48 + 0.17 * layer, 0, 0.15, 0.5, 0.35, bottom);
+      puff(ctx, underside, 0.32 + 0.11 * layer, 0, 0.15, 0.5, 0.35, bottom);
 
       // Stable, uneven crowns: taller toward the middle, with tapered ends.
       const phase = shape.seed * Math.PI * 2;
