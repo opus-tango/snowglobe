@@ -12,9 +12,14 @@
       content="default-src 'self'; script-src 'self'"
     />
     <title>Hello from Electron renderer!</title>
+    <link rel="stylesheet" href="./dist/styles.css" />
   </head>
-  <body>
-    <h1>Hello from Electron renderer!</h1>
-    <p>👋</p>
+  <body
+    class="flex min-h-screen flex-col items-center justify-center bg-slate-950 text-slate-100"
+  >
+    <h1 class="text-3xl font-bold tracking-tight">
+      Hello from Electron renderer!
+    </h1>
+    <p class="mt-3 text-4xl">👋</p>
   </body>
 </html>
