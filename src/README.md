@@ -39,19 +39,23 @@ Both windows load with `contextIsolation: true`, `nodeIntegration: false`, `sand
 | --- | --- | --- | --- |
 | `weather:getByZip` | Renderer → Main | `invoke` | Validates ZIP string and runs `fetchWeatherByZip` |
 | `celestial:getPosition` | Renderer → Main | `invoke` | Clamps coordinates and computes `CelestialData` via `suncalc` |
-| `overlay:toggle` | Dashboard → Main | `invoke` | Opens or closes the overlay window; returns new open state |
-| `overlay:getState` | Dashboard → Main | `invoke` | Returns whether the overlay window is currently open |
-| `overlay:pushWeather` | Dashboard → Main | `send` | Updates `latestOverlayWeather` and forwards to the overlay |
+| `overlay:toggle` | Dashboard → Main | `invoke` | Opens or closes the overlay windows; returns new open state |
+| `overlay:getState` | Dashboard → Main | `invoke` | Returns whether any overlay window is currently open |
+| `overlay:getScreensState` | Dashboard → Main | `invoke` | Returns connected displays, selection mode, selected IDs, and active IDs |
+| `overlay:toggleScreen` | Dashboard → Main | `invoke` | Toggles an individual display ID on/off and reconciles overlay windows |
+| `overlay:setScreenSelection` | Dashboard → Main | `invoke` | Sets screen selection (`primary`, `all`, or `custom` IDs) and reconciles overlay windows |
+| `overlay:pushWeather` | Dashboard → Main | `send` | Updates `latestOverlayWeather` and broadcasts to all open overlays |
 | `overlay:weatherUpdated` | Main → Overlay | `send` | Delivers `OverlayWeatherMessage` (also replayed on `did-finish-load`) |
 | `overlay:stateChanged` | Main → Dashboard | `send` | Keeps the **Overlay On/Off** button synchronized |
-| `app:quit` | Dashboard → Main | `send` | Sets `isQuitting = true`, tears down overlay + tray, and exits |
+| `overlay:screensChanged` | Main → Dashboard | `send` | Keeps the **Overlay Screens** menu synchronized across display/tray changes |
+| `app:quit` | Dashboard → Main | `send` | Sets `isQuitting = true`, tears down overlays + tray, and exits |
 
-## Window & System Tray Lifecycle (`src/main.ts`, `src/tray-icon.ts`)
+## Window & System Tray Lifecycle (`src/main.ts`, `src/overlay-screens.ts`, `src/tray-icon.ts`)
 
 - **Single-instance lock**: `app.requestSingleInstanceLock()` prevents duplicate instances; launching a second instance focuses the existing dashboard window.
 - **Startup modes**: Launches both dashboard and overlay by default, or only the overlay when started with `--overlay`.
-- **Hide-on-close**: Closing the dashboard window prevents destruction and hides it while `isQuitting` is `false`. Clicking or double-clicking the system tray icon restores and focuses it. Clicking **Quit** (or OS quit via `before-quit`) sets `isQuitting = true` and exits cleanly.
-- **Overlay window behavior**: Non-focusable, frameless, transparent, `skipTaskbar: true`, `setIgnoreMouseEvents(true, { forward: true })`, `"screen-saver"` always-on-top level, and visible on all workspaces/full-screen spaces. Display `display-metrics-changed`, `display-added`, and `display-removed` events keep its bounds synced to `screen.getPrimaryDisplay().bounds`.
+- **Hide-on-close**: Closing the dashboard window prevents destruction and hides it while `isQuitting` is `false`. Left-clicking or double-clicking the system tray icon restores and focuses it; right-clicking opens the tray menu for toggling the overlay, selecting active screens, or quitting. Clicking **Quit** (or OS quit via `before-quit`) sets `isQuitting = true` and exits cleanly.
+- **Multi-screen overlay behavior**: Maintains one non-focusable, frameless, transparent `BrowserWindow` per active selected `Display` (`skipTaskbar: true`, `setIgnoreMouseEvents(true, { forward: true })`, `"screen-saver"` always-on-top level, visible on all workspaces/full-screen spaces). Screen preferences persist in `overlay-screens.json` under `app.getPath("userData")`, and `display-metrics-changed`, `display-added`, and `display-removed` events automatically reconcile open windows and bounds.
 - **Procedural icons (`src/tray-icon.ts`)**: Generates 16px/32px (1x/2x HiDPI tray) and 64px (window) PNG icons at runtime using a 4×4 supersampled vector rasterizer and a minimal zero-dependency RGBA PNG encoder (`node:zlib` deflate), avoiding committed binary image assets.
 
 ## Dashboard Renderer (`src/renderer.ts`)

@@ -6,6 +6,8 @@
 import electron = require("electron");
 import type {
   CelestialData,
+  OverlayScreenPreference,
+  OverlayScreensState,
   OverlayWeatherMessage,
   SnowglobeApi,
   WeatherResult,
@@ -29,6 +31,36 @@ const api: SnowglobeApi = {
     electron.ipcRenderer.invoke("overlay:toggle") as Promise<boolean>,
   getOverlayState: (): Promise<boolean> =>
     electron.ipcRenderer.invoke("overlay:getState") as Promise<boolean>,
+  getOverlayScreensState: (): Promise<OverlayScreensState> =>
+    electron.ipcRenderer.invoke(
+      "overlay:getScreensState",
+    ) as Promise<OverlayScreensState>,
+  toggleOverlayScreen: (displayId: number): Promise<OverlayScreensState> =>
+    electron.ipcRenderer.invoke(
+      "overlay:toggleScreen",
+      displayId,
+    ) as Promise<OverlayScreensState>,
+  setOverlayScreenSelection: (
+    selection: OverlayScreenPreference,
+  ): Promise<OverlayScreensState> =>
+    electron.ipcRenderer.invoke(
+      "overlay:setScreenSelection",
+      selection,
+    ) as Promise<OverlayScreensState>,
+  onOverlayScreensChanged: (
+    callback: (state: OverlayScreensState) => void,
+  ): (() => void) => {
+    const listener = (
+      _event: electron.IpcRendererEvent,
+      state: OverlayScreensState,
+    ) => {
+      callback(state);
+    };
+    electron.ipcRenderer.on("overlay:screensChanged", listener);
+    return () => {
+      electron.ipcRenderer.removeListener("overlay:screensChanged", listener);
+    };
+  },
   pushOverlayWeather: (payload: OverlayWeatherMessage): void => {
     electron.ipcRenderer.send("overlay:pushWeather", payload);
   },

@@ -26,10 +26,16 @@ import {
   formatWind,
   moonPhaseToIllumination,
 } from "./format.js";
+import {
+  computeDisplayLayoutPreview,
+  formatScreenSummary,
+  formatScreensButtonCount,
+} from "./overlay-screens.js";
 import { renderMoonPhaseSvg, renderSkyDiagramSvg } from "./sky-visual.js";
 import type {
   ConditionPreset,
   CustomConditionsInput,
+  OverlayScreensState,
   SeasonTag,
   TemperatureUnit,
   WeatherCategory,
@@ -89,7 +95,36 @@ const appBody = getElement<HTMLBodyElement>("app-body");
 const headerSubtitle = getElement<HTMLParagraphElement>("header-subtitle");
 const appFooter = getElement<HTMLElement>("app-footer");
 
+const overlayControls = getElement<HTMLDivElement>("overlay-controls");
+const overlaySplitGroup = getElement<HTMLDivElement>("overlay-split-group");
 const overlayToggleBtn = getElement<HTMLButtonElement>("overlay-toggle-btn");
+const overlayScreensBtn = getElement<HTMLButtonElement>("overlay-screens-btn");
+const overlayScreensBtnCount = getElement<HTMLSpanElement>(
+  "overlay-screens-btn-count",
+);
+const overlayScreensChevron = getElement<SVGSVGElement>(
+  "overlay-screens-chevron",
+);
+const overlayScreensMenu = getElement<HTMLDivElement>("overlay-screens-menu");
+const overlayScreensSummary = getElement<HTMLParagraphElement>(
+  "overlay-screens-summary",
+);
+const overlayScreensStatusPill = getElement<HTMLSpanElement>(
+  "overlay-screens-status-pill",
+);
+const overlayScreensLayoutWrap = getElement<HTMLDivElement>(
+  "overlay-screens-layout-wrap",
+);
+const overlayScreensLayout = getElement<HTMLDivElement>(
+  "overlay-screens-layout",
+);
+const overlayScreensAllBtn = getElement<HTMLButtonElement>(
+  "overlay-screens-all-btn",
+);
+const overlayScreensPrimaryBtn = getElement<HTMLButtonElement>(
+  "overlay-screens-primary-btn",
+);
+const overlayScreensList = getElement<HTMLDivElement>("overlay-screens-list");
 const quitAppBtn = getElement<HTMLButtonElement>("quit-app-btn");
 const modeLiveBtn = getElement<HTMLButtonElement>("mode-live-btn");
 const modeCustomBtn = getElement<HTMLButtonElement>("mode-custom-btn");
@@ -189,6 +224,8 @@ let selectedPresetId: string | null =
   findMatchingPreset(customConditions, getAllPresets())?.id ?? null;
 let isLoading = false;
 let activeRequestId = 0;
+let overlayScreensMenuOpen = false;
+let overlayScreensState: OverlayScreensState | null = null;
 
 function getAllPresets(): ConditionPreset[] {
   return [...DEFAULT_SEASON_PRESETS, ...userPresets];
@@ -317,26 +354,293 @@ function renderModeButtons(): void {
 function renderOverlayToggle(open: boolean): void {
   overlayToggleBtn.setAttribute("aria-pressed", String(open));
   overlayToggleBtn.textContent = open ? "Overlay On" : "Overlay Off";
-  overlayToggleBtn.classList.remove(
+
+  overlaySplitGroup.classList.remove(
     "border-sky-400/50",
     "bg-sky-500/20",
+    "border-white/10",
+    "bg-white/5",
+  );
+  overlayToggleBtn.classList.remove("text-sky-200", "text-slate-300");
+  overlayScreensBtn.classList.remove(
+    "border-sky-400/30",
+    "text-sky-200",
+    "border-white/10",
+    "text-slate-300",
+  );
+
+  if (open) {
+    overlaySplitGroup.classList.add("border-sky-400/50", "bg-sky-500/20");
+    overlayToggleBtn.classList.add("text-sky-200");
+    overlayScreensBtn.classList.add("border-sky-400/30", "text-sky-200");
+  } else {
+    overlaySplitGroup.classList.add("border-white/10", "bg-white/5");
+    overlayToggleBtn.classList.add("text-slate-300");
+    overlayScreensBtn.classList.add("border-white/10", "text-slate-300");
+  }
+}
+
+function setOverlayScreensMenuOpen(open: boolean): void {
+  overlayScreensMenuOpen = open;
+  overlayScreensBtn.setAttribute("aria-expanded", String(open));
+  overlayScreensMenu.classList.toggle("hidden", !open);
+  overlayScreensChevron.classList.toggle("rotate-180", open);
+}
+
+function applyQuickScreenButtonState(
+  btn: HTMLButtonElement,
+  active: boolean,
+): void {
+  btn.setAttribute("aria-pressed", String(active));
+  btn.classList.remove(
+    "border-sky-400/50",
+    "bg-sky-500/20",
+    "text-sky-100",
+    "border-white/10",
+    "bg-white/5",
+    "text-slate-300",
+  );
+  if (active) {
+    btn.classList.add("border-sky-400/50", "bg-sky-500/20", "text-sky-100");
+  } else {
+    btn.classList.add("border-white/10", "bg-white/5", "text-slate-300");
+  }
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function renderOverlayScreensLayoutSvg(state: OverlayScreensState): void {
+  const stageWidth = 248;
+  const stageHeight = 64;
+  const items = computeDisplayLayoutPreview(
+    state.screens,
+    stageWidth,
+    stageHeight,
+    4,
+  );
+  const selectedSet = new Set(state.selectedDisplayIds);
+  const activeSet = new Set(state.activeDisplayIds);
+
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${stageWidth} ${stageHeight}`);
+  svg.setAttribute("class", "h-16 w-full select-none");
+  svg.setAttribute("role", "group");
+  svg.setAttribute("aria-label", "Monitor layout selector");
+
+  for (const item of items) {
+    const screenInfo = state.screens.find((s) => s.id === item.id);
+    const isSelected = selectedSet.has(item.id);
+    const isActive = activeSet.has(item.id);
+
+    const group = document.createElementNS(SVG_NS, "g");
+    group.setAttribute("role", "button");
+    group.setAttribute("tabindex", "0");
+    group.setAttribute("class", "cursor-pointer outline-none");
+    group.setAttribute(
+      "aria-label",
+      `Toggle screen ${item.index}${screenInfo ? ` (${screenInfo.label})` : ""}`,
+    );
+    group.setAttribute("aria-pressed", String(isSelected));
+
+    const rect = document.createElementNS(SVG_NS, "rect");
+    rect.setAttribute("x", String(item.x));
+    rect.setAttribute("y", String(item.y));
+    rect.setAttribute("width", String(item.width));
+    rect.setAttribute("height", String(item.height));
+    rect.setAttribute("rx", "4");
+    rect.setAttribute("stroke-width", isSelected ? "1.5" : "1");
+    if (isActive) {
+      rect.setAttribute("fill", "rgba(56, 189, 248, 0.24)");
+      rect.setAttribute("stroke", "rgba(56, 189, 248, 0.85)");
+    } else if (isSelected) {
+      rect.setAttribute("fill", "rgba(56, 189, 248, 0.12)");
+      rect.setAttribute("stroke", "rgba(56, 189, 248, 0.45)");
+    } else {
+      rect.setAttribute("fill", "rgba(255, 255, 255, 0.04)");
+      rect.setAttribute("stroke", "rgba(255, 255, 255, 0.18)");
+    }
+
+    const label = document.createElementNS(SVG_NS, "text");
+    label.setAttribute("x", String(item.x + item.width / 2));
+    label.setAttribute("y", String(item.y + item.height / 2 + 4));
+    label.setAttribute("text-anchor", "middle");
+    label.setAttribute("font-size", "11");
+    label.setAttribute("font-weight", "600");
+    label.setAttribute(
+      "fill",
+      isSelected ? "#e0f2fe" : "rgba(148, 163, 184, 0.9)",
+    );
+    label.textContent = String(item.index);
+
+    group.append(rect, label);
+
+    if (item.isPrimary) {
+      const dot = document.createElementNS(SVG_NS, "circle");
+      dot.setAttribute("cx", String(item.x + item.width - 5));
+      dot.setAttribute("cy", String(item.y + 5));
+      dot.setAttribute("r", "2");
+      dot.setAttribute("fill", isSelected ? "#38bdf8" : "#94a3b8");
+      group.appendChild(dot);
+    }
+
+    const handleToggle = (): void => {
+      void window.snowglobe?.toggleOverlayScreen?.(item.id).then((next) => {
+        renderOverlayScreensState(next);
+      });
+    };
+
+    group.addEventListener("click", handleToggle);
+    group.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        handleToggle();
+      }
+    });
+
+    svg.appendChild(group);
+  }
+
+  overlayScreensLayout.replaceChildren(svg);
+}
+
+function renderOverlayScreensState(state: OverlayScreensState): void {
+  overlayScreensState = state;
+  renderOverlayToggle(state.open);
+
+  const countBadge = formatScreensButtonCount(state);
+  if (countBadge) {
+    overlayScreensBtnCount.textContent = countBadge;
+    overlayScreensBtnCount.classList.remove("hidden");
+  } else {
+    overlayScreensBtnCount.textContent = "";
+    overlayScreensBtnCount.classList.add("hidden");
+  }
+
+  overlayScreensSummary.textContent = formatScreenSummary(state);
+
+  overlayScreensStatusPill.textContent = state.open ? "Active" : "Off";
+  overlayScreensStatusPill.classList.remove(
+    "border-sky-400/40",
+    "bg-sky-400/15",
     "text-sky-200",
     "border-white/10",
     "bg-white/5",
     "text-slate-300",
   );
-  if (open) {
-    overlayToggleBtn.classList.add(
-      "border-sky-400/50",
-      "bg-sky-500/20",
+  if (state.open) {
+    overlayScreensStatusPill.classList.add(
+      "border-sky-400/40",
+      "bg-sky-400/15",
       "text-sky-200",
     );
   } else {
-    overlayToggleBtn.classList.add(
+    overlayScreensStatusPill.classList.add(
       "border-white/10",
       "bg-white/5",
       "text-slate-300",
     );
+  }
+
+  applyQuickScreenButtonState(
+    overlayScreensAllBtn,
+    state.selectionMode === "all",
+  );
+  applyQuickScreenButtonState(
+    overlayScreensPrimaryBtn,
+    state.selectionMode === "primary",
+  );
+
+  if (state.screens.length > 1) {
+    overlayScreensLayoutWrap.classList.remove("hidden");
+    renderOverlayScreensLayoutSvg(state);
+  } else {
+    overlayScreensLayoutWrap.classList.add("hidden");
+    overlayScreensLayout.replaceChildren();
+  }
+
+  const selectedSet = new Set(state.selectedDisplayIds);
+  const activeSet = new Set(state.activeDisplayIds);
+  overlayScreensList.replaceChildren();
+
+  if (state.screens.length === 0) {
+    const emptyMsg = document.createElement("p");
+    emptyMsg.className = "px-1 py-2 text-center text-xs text-slate-400";
+    emptyMsg.textContent = "No displays detected.";
+    overlayScreensList.appendChild(emptyMsg);
+    return;
+  }
+
+  for (const screenInfo of state.screens) {
+    const isSelected = selectedSet.has(screenInfo.id);
+    const isActive = activeSet.has(screenInfo.id);
+
+    const row = document.createElement("button");
+    row.type = "button";
+    row.setAttribute("role", "checkbox");
+    row.setAttribute("aria-checked", String(isSelected));
+    row.className = isSelected
+      ? "flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-sky-400/40 bg-sky-500/10 px-2.5 py-2 text-left transition hover:border-sky-400/60 hover:bg-sky-500/15"
+      : "flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-white/10 bg-slate-950/40 px-2.5 py-2 text-left transition hover:border-white/25 hover:bg-white/[0.06]";
+
+    const checkbox = document.createElement("span");
+    checkbox.setAttribute("aria-hidden", "true");
+    checkbox.className = isSelected
+      ? "flex h-4 w-4 shrink-0 items-center justify-center rounded border border-sky-400 bg-sky-500 text-slate-950"
+      : "flex h-4 w-4 shrink-0 items-center justify-center rounded border border-white/25 bg-slate-900/80";
+    if (isSelected) {
+      checkbox.innerHTML = `<svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+    }
+
+    const body = document.createElement("span");
+    body.className = "min-w-0 flex-1";
+
+    const titleRow = document.createElement("span");
+    titleRow.className = "flex items-center gap-1.5";
+
+    const indexPill = document.createElement("span");
+    indexPill.className = isSelected
+      ? "inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded bg-sky-400/20 px-1 text-[10px] font-semibold tabular-nums text-sky-200"
+      : "inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded bg-white/10 px-1 text-[10px] font-semibold tabular-nums text-slate-400";
+    indexPill.textContent = String(screenInfo.index);
+
+    const nameEl = document.createElement("span");
+    nameEl.className = "truncate text-xs font-medium text-white";
+    nameEl.textContent = screenInfo.label;
+
+    titleRow.append(indexPill, nameEl);
+
+    if (screenInfo.isPrimary) {
+      const primaryBadge = document.createElement("span");
+      primaryBadge.className =
+        "shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-slate-300";
+      primaryBadge.textContent = "Primary";
+      titleRow.appendChild(primaryBadge);
+    }
+
+    const meta = document.createElement("span");
+    meta.className = "mt-0.5 block text-[11px] tabular-nums text-slate-400";
+    meta.textContent = `${screenInfo.pixelWidth} × ${screenInfo.pixelHeight}`;
+
+    body.append(titleRow, meta);
+
+    const statusDot = document.createElement("span");
+    statusDot.setAttribute("aria-hidden", "true");
+    statusDot.className = isActive
+      ? "h-2 w-2 shrink-0 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]"
+      : isSelected
+        ? "h-2 w-2 shrink-0 rounded-full bg-sky-400/35"
+        : "h-2 w-2 shrink-0 rounded-full bg-white/10";
+
+    row.append(checkbox, body, statusDot);
+    row.addEventListener("click", () => {
+      void window.snowglobe
+        ?.toggleOverlayScreen?.(screenInfo.id)
+        .then((next) => {
+          renderOverlayScreensState(next);
+        });
+    });
+
+    overlayScreensList.appendChild(row);
   }
 }
 
@@ -1052,7 +1356,55 @@ async function refreshLiveCelestialPosition(): Promise<void> {
 overlayToggleBtn.addEventListener("click", () => {
   void window.snowglobe?.toggleOverlay?.().then((open) => {
     renderOverlayToggle(open);
+    if (overlayScreensState) {
+      void window.snowglobe?.getOverlayScreensState?.().then((state) => {
+        renderOverlayScreensState(state);
+      });
+    }
   });
+});
+
+overlayScreensBtn.addEventListener("click", () => {
+  const nextOpen = !overlayScreensMenuOpen;
+  setOverlayScreensMenuOpen(nextOpen);
+  if (nextOpen) {
+    void window.snowglobe?.getOverlayScreensState?.().then((state) => {
+      renderOverlayScreensState(state);
+    });
+  }
+});
+
+overlayScreensAllBtn.addEventListener("click", () => {
+  void window.snowglobe
+    ?.setOverlayScreenSelection?.({ mode: "all", displayIds: [] })
+    .then((state) => {
+      renderOverlayScreensState(state);
+    });
+});
+
+overlayScreensPrimaryBtn.addEventListener("click", () => {
+  void window.snowglobe
+    ?.setOverlayScreenSelection?.({ mode: "primary", displayIds: [] })
+    .then((state) => {
+      renderOverlayScreensState(state);
+    });
+});
+
+document.addEventListener("click", (event) => {
+  if (
+    overlayScreensMenuOpen &&
+    event.target instanceof Node &&
+    !overlayControls.contains(event.target)
+  ) {
+    setOverlayScreensMenuOpen(false);
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && overlayScreensMenuOpen) {
+    setOverlayScreensMenuOpen(false);
+    overlayScreensBtn.focus();
+  }
 });
 
 quitAppBtn.addEventListener("click", () => {
@@ -1061,6 +1413,14 @@ quitAppBtn.addEventListener("click", () => {
 
 window.snowglobe?.onOverlayStateChanged?.((open) => {
   renderOverlayToggle(open);
+});
+
+window.snowglobe?.onOverlayScreensChanged?.((state) => {
+  renderOverlayScreensState(state);
+});
+
+void window.snowglobe?.getOverlayScreensState?.().then((state) => {
+  renderOverlayScreensState(state);
 });
 
 void window.snowglobe?.getOverlayState?.().then((open) => {

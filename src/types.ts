@@ -132,6 +132,50 @@ export interface OverlayWeatherMessage {
   zip: string | null;
 }
 
+export interface DisplayBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface OverlayScreenInfo {
+  id: number;
+  /** 1-based display number assigned after deterministic sorting (Primary first, then left-to-right, top-to-bottom). */
+  index: number;
+  label: string;
+  isPrimary: boolean;
+  internal: boolean;
+  bounds: DisplayBounds;
+  scaleFactor: number;
+  /** Physical pixel dimensions (`bounds * scaleFactor`), used for recognizable resolution labels. */
+  pixelWidth: number;
+  pixelHeight: number;
+}
+
+export type OverlayScreenSelectionMode = "primary" | "all" | "custom";
+
+export interface OverlayScreenPreference {
+  mode: OverlayScreenSelectionMode;
+  /** Persisted display IDs when `mode === "custom"`. */
+  displayIds: number[];
+}
+
+export interface OverlayScreensState {
+  /** Whether the overlay is currently active on at least one screen. */
+  open: boolean;
+  /** Master on/off toggle state. */
+  enabled: boolean;
+  /** User's selection mode (`primary`, `all`, or `custom` explicit set). */
+  selectionMode: OverlayScreenSelectionMode;
+  /** All currently connected displays, sorted deterministically. */
+  screens: OverlayScreenInfo[];
+  /** Currently connected display IDs selected by the user (may be empty). */
+  selectedDisplayIds: number[];
+  /** Display IDs that currently have an open overlay window. */
+  activeDisplayIds: number[];
+}
+
 /** Preload-exposed IPC bridge available to sandboxed renderers on `window.snowglobe`. */
 export interface SnowglobeApi {
   getWeatherByZip: (zip: string) => Promise<WeatherResult>;
@@ -142,6 +186,15 @@ export interface SnowglobeApi {
   ) => Promise<CelestialData>;
   toggleOverlay: () => Promise<boolean>;
   getOverlayState: () => Promise<boolean>;
+  getOverlayScreensState: () => Promise<OverlayScreensState>;
+  toggleOverlayScreen: (displayId: number) => Promise<OverlayScreensState>;
+  setOverlayScreenSelection: (
+    selection: OverlayScreenPreference,
+  ) => Promise<OverlayScreensState>;
+  /** Subscribes to overlay screen availability and selection changes; returns an unsubscribe callback. */
+  onOverlayScreensChanged: (
+    callback: (state: OverlayScreensState) => void,
+  ) => () => void;
   pushOverlayWeather: (payload: OverlayWeatherMessage) => void;
   /** Subscribes to overlay weather updates; returns an unsubscribe callback. */
   onOverlayWeather: (

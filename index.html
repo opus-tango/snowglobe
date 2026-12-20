@@ -57,16 +57,133 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-2">
-            <button
-              id="overlay-toggle-btn"
-              type="button"
-              class="cursor-pointer rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-white/25 hover:text-white"
-              aria-pressed="false"
-              title="Toggle transparent desktop weather overlay"
-            >
-              Overlay
-            </button>
+          <div class="flex items-center gap-1.5">
+            <div id="overlay-controls" class="relative">
+              <div
+                id="overlay-split-group"
+                class="inline-flex items-stretch overflow-hidden rounded-lg border border-white/10 bg-white/5 text-xs font-medium transition-colors"
+              >
+                <button
+                  id="overlay-toggle-btn"
+                  type="button"
+                  class="cursor-pointer px-2.5 py-1 text-slate-300 transition-colors hover:bg-white/5 hover:text-white"
+                  aria-pressed="false"
+                  title="Toggle transparent desktop weather overlay"
+                >
+                  Overlay
+                </button>
+                <button
+                  id="overlay-screens-btn"
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-1 border-l border-white/10 px-2 py-1 text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  aria-controls="overlay-screens-menu"
+                  title="Select which screens display the overlay"
+                >
+                  <svg
+                    class="h-3.5 w-3.5 shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="2" y="3" width="20" height="14" rx="2" />
+                    <path d="M8 21h8" />
+                    <path d="M12 17v4" />
+                  </svg>
+                  <span id="overlay-screens-btn-label">Screens</span>
+                  <span
+                    id="overlay-screens-btn-count"
+                    class="hidden rounded bg-white/10 px-1 text-[10px] font-semibold tabular-nums"
+                  ></span>
+                  <svg
+                    id="overlay-screens-chevron"
+                    class="h-3 w-3 shrink-0 transition-transform"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+              </div>
+
+              <div
+                id="overlay-screens-menu"
+                class="hidden absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-white/15 bg-slate-900/95 p-3 shadow-2xl backdrop-blur-xl"
+                role="dialog"
+                aria-label="Overlay screen selection"
+              >
+                <div class="flex items-center justify-between gap-2 px-1">
+                  <div class="min-w-0">
+                    <h2 class="text-xs font-semibold text-white">
+                      Overlay Screens
+                    </h2>
+                    <p
+                      id="overlay-screens-summary"
+                      class="truncate text-[11px] text-slate-400"
+                    >
+                      Select active displays
+                    </p>
+                  </div>
+                  <span
+                    id="overlay-screens-status-pill"
+                    class="shrink-0 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-slate-300"
+                  >
+                    Off
+                  </span>
+                </div>
+
+                <div
+                  id="overlay-screens-layout-wrap"
+                  class="mt-2.5 hidden rounded-xl border border-white/10 bg-slate-950/60 p-2"
+                >
+                  <div
+                    id="overlay-screens-layout"
+                    class="relative mx-auto h-16 w-[248px]"
+                    aria-label="Connected display arrangement"
+                  ></div>
+                </div>
+
+                <div
+                  class="mt-2.5 grid grid-cols-2 gap-1.5"
+                  role="group"
+                  aria-label="Quick screen selection"
+                >
+                  <button
+                    id="overlay-screens-all-btn"
+                    type="button"
+                    class="cursor-pointer rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-white/25 hover:bg-white/10 hover:text-white"
+                    title="Show overlay on every connected screen"
+                  >
+                    All Screens
+                  </button>
+                  <button
+                    id="overlay-screens-primary-btn"
+                    type="button"
+                    class="cursor-pointer rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-white/25 hover:bg-white/10 hover:text-white"
+                    title="Show overlay on the primary screen only"
+                  >
+                    Primary Only
+                  </button>
+                </div>
+
+                <div
+                  id="overlay-screens-list"
+                  class="mt-2.5 max-h-60 space-y-1.5 overflow-y-auto"
+                  role="group"
+                  aria-label="Connected displays"
+                ></div>
+              </div>
+            </div>
 
             <div
               class="inline-flex rounded-lg border border-white/10 bg-white/5 p-0.5 text-xs font-medium"

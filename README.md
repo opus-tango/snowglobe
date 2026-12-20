@@ -3,7 +3,7 @@
 Snowglobe is an Electron desktop weather app with two synchronized views:
 
 1. **Weather Dashboard** — Displays current US local weather by ZIP code, real-time Sun & Moon sky tracking, and a Custom mode for simulating any weather or celestial scenario.
-2. **Ambient Desktop Overlay** — A full-screen, transparent, click-through overlay that subtly reflects current conditions along the edges of your primary monitor (sun/moon glow and light shafts, drifting parallax clouds and fog, rain/snow particles, and warm/cold bottom-edge accents) without blocking desktop input.
+2. **Ambient Desktop Overlay** — A full-screen, transparent, click-through overlay that subtly reflects current conditions along the edges of your selected monitor(s) (sun/moon glow and light shafts, drifting parallax clouds and fog, rain/snow particles, and warm/cold bottom-edge accents) without blocking desktop input.
 
 Live weather requires **no API key** (powered by [Open-Meteo](https://open-meteo.com/) and [Zippopotam.us](https://www.zippopotam.us/)).
 
@@ -42,7 +42,7 @@ Click the Snowglobe system tray icon at any time to open the dashboard window.
 - **Live Mode**: Enter any 5-digit US ZIP code (or click a sample ZIP) and press **Check**. Use **Refresh** to fetch updated conditions immediately; the overlay also refreshes live weather automatically every 12 minutes and celestial positions every minute.
 - **Custom Mode**: Toggle **Custom** in the header to simulate conditions locally with zero network requests. Pick a seasonal preset, click **Copy from Live** to seed sliders from your current live location, or save/update/delete your own named presets.
 - **Units (`°F` / `°C`)**: Switches temperature, wind speed, and precipitation units across both the dashboard and custom slider readouts.
-- **Overlay Toggle (`Overlay On` / `Overlay Off`)**: Opens or closes the transparent desktop overlay independently of the dashboard.
+- **Overlay Toggle & Screens Menu (`Overlay On` / `Overlay Off` · `Screens`)**: Opens or closes the transparent desktop overlay independently of the dashboard, and lets you choose which display(s) show the overlay (**All Screens**, **Primary Only**, or any custom combination of connected monitors). You can also switch overlay screens from the system tray's right-click menu.
 - **Closing vs. Quitting**: Clicking the window's close button hides the dashboard to the system tray. Click the tray icon to bring it back, or click **Quit** in the dashboard header to exit the app and close the overlay completely.
 
 ## Scripts
