@@ -167,7 +167,8 @@
             </h2>
             <p class="mx-auto mt-1.5 max-w-sm text-sm text-slate-400">
               Enter any 5-digit US ZIP code above to view live temperature,
-              conditions, wind, and humidity — or switch to Custom mode.
+              conditions, wind, humidity, and sun &amp; moon position — or
+              switch to Custom mode.
             </p>
             <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
               <span class="text-xs text-slate-500">Try:</span>
@@ -318,6 +319,174 @@
                 ></dd>
               </div>
             </dl>
+
+            <div class="mt-6 border-t border-white/10 pt-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3
+                  class="text-xs font-semibold uppercase tracking-wider text-slate-400"
+                >
+                  Sun &amp; Moon Position
+                </h3>
+                <div class="flex items-center gap-3 text-[11px] text-slate-400">
+                  <span class="inline-flex items-center gap-1.5">
+                    <span
+                      class="h-2 w-2 rounded-full bg-amber-400"
+                      aria-hidden="true"
+                    ></span>
+                    Sun
+                  </span>
+                  <span class="inline-flex items-center gap-1.5">
+                    <span
+                      class="h-2 w-2 rounded-full bg-indigo-200"
+                      aria-hidden="true"
+                    ></span>
+                    Moon
+                  </span>
+                </div>
+              </div>
+
+              <div
+                id="sky-diagram"
+                class="mt-3 overflow-hidden rounded-xl border border-white/10 bg-slate-950/45 p-1.5"
+              ></div>
+
+              <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div
+                  class="rounded-xl border border-white/10 bg-slate-950/35 p-3.5"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span
+                        class="flex h-6 w-6 items-center justify-center rounded-full bg-amber-400/15 text-amber-300"
+                        aria-hidden="true"
+                      >
+                        <svg
+                          class="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity="0.25" />
+                          <path d="M12 2v2" />
+                          <path d="M12 20v2" />
+                          <path d="m4.93 4.93 1.41 1.41" />
+                          <path d="m17.66 17.66 1.41 1.41" />
+                          <path d="M2 12h2" />
+                          <path d="M20 12h2" />
+                          <path d="m6.34 17.66-1.41 1.41" />
+                          <path d="m19.07 4.93-1.41 1.41" />
+                        </svg>
+                      </span>
+                      <span class="text-xs font-semibold text-white">Sun</span>
+                    </div>
+                    <span
+                      id="sun-status-badge"
+                      class="rounded-full border px-2 py-0.5 text-[10px] font-medium"
+                    ></span>
+                  </div>
+
+                  <dl class="mt-3 grid grid-cols-2 gap-2">
+                    <div>
+                      <dt class="text-[11px] text-slate-400">Altitude</dt>
+                      <dd
+                        id="sun-altitude"
+                        class="mt-0.5 text-sm font-semibold tabular-nums text-white"
+                      ></dd>
+                    </div>
+                    <div>
+                      <dt class="text-[11px] text-slate-400">Azimuth</dt>
+                      <dd
+                        id="sun-azimuth"
+                        class="mt-0.5 text-sm font-semibold tabular-nums text-white"
+                      ></dd>
+                    </div>
+                  </dl>
+
+                  <div
+                    id="sun-times-row"
+                    class="mt-2.5 flex items-center justify-between gap-2 border-t border-white/5 pt-2.5 text-[11px] text-slate-400"
+                  >
+                    <span>
+                      Rise
+                      <strong
+                        id="sun-sunrise"
+                        class="ml-1 font-medium tabular-nums text-slate-200"
+                      ></strong>
+                    </span>
+                    <span>
+                      Set
+                      <strong
+                        id="sun-sunset"
+                        class="ml-1 font-medium tabular-nums text-slate-200"
+                      ></strong>
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  class="rounded-xl border border-white/10 bg-slate-950/35 p-3.5"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex min-w-0 items-center gap-2">
+                      <div id="moon-phase-icon" class="shrink-0"></div>
+                      <div class="min-w-0">
+                        <span class="block text-xs font-semibold text-white">
+                          Moon
+                        </span>
+                        <span
+                          id="moon-phase-label"
+                          class="block truncate text-[10px] text-slate-400"
+                        ></span>
+                      </div>
+                    </div>
+                    <span
+                      id="moon-status-badge"
+                      class="shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium"
+                    ></span>
+                  </div>
+
+                  <dl class="mt-3 grid grid-cols-2 gap-2">
+                    <div>
+                      <dt class="text-[11px] text-slate-400">Altitude</dt>
+                      <dd
+                        id="moon-altitude"
+                        class="mt-0.5 text-sm font-semibold tabular-nums text-white"
+                      ></dd>
+                    </div>
+                    <div>
+                      <dt class="text-[11px] text-slate-400">Azimuth</dt>
+                      <dd
+                        id="moon-azimuth"
+                        class="mt-0.5 text-sm font-semibold tabular-nums text-white"
+                      ></dd>
+                    </div>
+                  </dl>
+
+                  <div
+                    id="moon-times-row"
+                    class="mt-2.5 flex items-center justify-between gap-2 border-t border-white/5 pt-2.5 text-[11px] text-slate-400"
+                  >
+                    <span>
+                      Rise
+                      <strong
+                        id="moon-rise"
+                        class="ml-1 font-medium tabular-nums text-slate-200"
+                      ></strong>
+                    </span>
+                    <span>
+                      Set
+                      <strong
+                        id="moon-set"
+                        class="ml-1 font-medium tabular-nums text-slate-200"
+                      ></strong>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </section>
 
           <section
@@ -602,6 +771,99 @@
                   </div>
                   <input
                     id="slider-precip"
+                    type="range"
+                    class="snow-slider mt-2"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-md"
+            >
+              <h3 class="text-sm font-semibold text-white">Sun &amp; Moon</h3>
+
+              <div class="mt-4 grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
+                <div>
+                  <div class="flex items-center justify-between text-xs">
+                    <label for="slider-sun-alt" class="text-slate-300">
+                      Sun Altitude
+                    </label>
+                    <span
+                      id="value-sun-alt"
+                      class="font-medium tabular-nums text-white"
+                    ></span>
+                  </div>
+                  <input
+                    id="slider-sun-alt"
+                    type="range"
+                    class="snow-slider mt-2"
+                  />
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between text-xs">
+                    <label for="slider-sun-az" class="text-slate-300">
+                      Sun Azimuth
+                    </label>
+                    <span
+                      id="value-sun-az"
+                      class="font-medium tabular-nums text-white"
+                    ></span>
+                  </div>
+                  <input
+                    id="slider-sun-az"
+                    type="range"
+                    class="snow-slider mt-2"
+                  />
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between text-xs">
+                    <label for="slider-moon-alt" class="text-slate-300">
+                      Moon Altitude
+                    </label>
+                    <span
+                      id="value-moon-alt"
+                      class="font-medium tabular-nums text-white"
+                    ></span>
+                  </div>
+                  <input
+                    id="slider-moon-alt"
+                    type="range"
+                    class="snow-slider mt-2"
+                  />
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between text-xs">
+                    <label for="slider-moon-az" class="text-slate-300">
+                      Moon Azimuth
+                    </label>
+                    <span
+                      id="value-moon-az"
+                      class="font-medium tabular-nums text-white"
+                    ></span>
+                  </div>
+                  <input
+                    id="slider-moon-az"
+                    type="range"
+                    class="snow-slider mt-2"
+                  />
+                </div>
+
+                <div class="sm:col-span-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <label for="slider-moon-phase" class="text-slate-300">
+                      Moon Phase
+                    </label>
+                    <span
+                      id="value-moon-phase"
+                      class="font-medium tabular-nums text-white"
+                    ></span>
+                  </div>
+                  <input
+                    id="slider-moon-phase"
                     type="range"
                     class="snow-slider mt-2"
                   />

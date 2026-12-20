@@ -237,6 +237,16 @@ describe("fetchWeatherByZip", () => {
         timezoneAbbreviation: "GMT-5",
       });
       assert.equal(result.data.fetchedAt, "2026-12-20T17:30:00.000Z");
+      assert.equal(result.data.astronomy.computedAt, "2026-12-20T17:30:00.000Z");
+      assert.equal(result.data.astronomy.sun.isAboveHorizon, true);
+      assert.equal(result.data.astronomy.sun.azimuthCompass, "S");
+      assert.ok(result.data.astronomy.sun.altitudeDeg > 24 && result.data.astronomy.sun.altitudeDeg < 27);
+      assert.ok(result.data.astronomy.sun.sunrise !== null);
+      assert.ok(result.data.astronomy.sun.sunset !== null);
+      assert.equal(result.data.astronomy.moon.isAboveHorizon, false);
+      assert.equal(result.data.astronomy.moon.phaseLabel, "Waxing Gibbous");
+      assert.equal(result.data.astronomy.sun.path.length, 49);
+      assert.equal(result.data.astronomy.moon.path.length, 49);
     }
   });
 

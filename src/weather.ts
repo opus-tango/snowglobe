@@ -1,10 +1,17 @@
+import { computeCelestialData } from "./astronomy.js";
+import {
+  degreesToCompass,
+  describeWmoCode,
+  type WmoDescription,
+} from "./format.js";
 import type {
   CurrentConditions,
-  WeatherCategory,
   WeatherData,
   WeatherLocation,
   WeatherResult,
 } from "./types.js";
+
+export { degreesToCompass, describeWmoCode, type WmoDescription };
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -29,6 +36,7 @@ interface OpenMeteoGeocodingResponse {
 }
 
 interface OpenMeteoForecastResponse {
+  utc_offset_seconds?: number;
   timezone: string;
   timezone_abbreviation: string;
   current?: {
@@ -47,11 +55,6 @@ interface OpenMeteoForecastResponse {
     temperature_2m_max?: number[];
     temperature_2m_min?: number[];
   };
-}
-
-export interface WmoDescription {
-  label: string;
-  category: WeatherCategory;
 }
 
 export interface FetchWeatherOptions {
@@ -118,105 +121,6 @@ export function normalizeZipCode(rawInput: string): string | null {
   const trimmed = rawInput.trim();
   const match = /^(\d{5})(?:-\d{4})?$/.exec(trimmed);
   return match?.[1] ?? null;
-}
-
-export function degreesToCompass(degrees: number): string {
-  const directions = [
-    "N",
-    "NNE",
-    "NE",
-    "ENE",
-    "E",
-    "ESE",
-    "SE",
-    "SSE",
-    "S",
-    "SSW",
-    "SW",
-    "WSW",
-    "W",
-    "WNW",
-    "NW",
-    "NNW",
-  ];
-  const normalized = ((degrees % 360) + 360) % 360;
-  const index = Math.round(normalized / 22.5) % 16;
-  return directions[index] ?? "N";
-}
-
-export function describeWmoCode(code: number, isDay: boolean): WmoDescription {
-  switch (code) {
-    case 0:
-      return {
-        label: isDay ? "Clear Sky" : "Clear Night",
-        category: isDay ? "clear-day" : "clear-night",
-      };
-    case 1:
-      return {
-        label: "Mainly Clear",
-        category: isDay ? "clear-day" : "clear-night",
-      };
-    case 2:
-      return {
-        label: "Partly Cloudy",
-        category: isDay ? "partly-cloudy-day" : "partly-cloudy-night",
-      };
-    case 3:
-      return { label: "Overcast", category: "cloudy" };
-    case 45:
-      return { label: "Fog", category: "fog" };
-    case 48:
-      return { label: "Rime Fog", category: "fog" };
-    case 51:
-      return { label: "Light Drizzle", category: "drizzle" };
-    case 53:
-      return { label: "Moderate Drizzle", category: "drizzle" };
-    case 55:
-      return { label: "Dense Drizzle", category: "drizzle" };
-    case 56:
-      return { label: "Light Freezing Drizzle", category: "drizzle" };
-    case 57:
-      return { label: "Freezing Drizzle", category: "drizzle" };
-    case 61:
-      return { label: "Light Rain", category: "rain" };
-    case 63:
-      return { label: "Moderate Rain", category: "rain" };
-    case 65:
-      return { label: "Heavy Rain", category: "rain" };
-    case 66:
-      return { label: "Light Freezing Rain", category: "rain" };
-    case 67:
-      return { label: "Heavy Freezing Rain", category: "rain" };
-    case 71:
-      return { label: "Light Snow", category: "snow" };
-    case 73:
-      return { label: "Moderate Snow", category: "snow" };
-    case 75:
-      return { label: "Heavy Snow", category: "snow" };
-    case 77:
-      return { label: "Snow Grains", category: "snow" };
-    case 80:
-      return { label: "Light Rain Showers", category: "rain" };
-    case 81:
-      return { label: "Rain Showers", category: "rain" };
-    case 82:
-      return { label: "Heavy Rain Showers", category: "rain" };
-    case 85:
-      return { label: "Light Snow Showers", category: "snow" };
-    case 86:
-      return { label: "Heavy Snow Showers", category: "snow" };
-    case 95:
-      return { label: "Thunderstorm", category: "thunderstorm" };
-    case 96:
-      return { label: "Thunderstorm with Hail", category: "thunderstorm" };
-    case 99:
-      return {
-        label: "Severe Thunderstorm with Hail",
-        category: "thunderstorm",
-      };
-    default:
-      return { label: "Unknown Conditions", category: "cloudy" };
-  }
 }
 
 async function lookupZipViaZippopotam(
@@ -326,7 +230,7 @@ async function resolveZipCode(
 async function fetchOpenMeteoConditions(
   location: WeatherLocation,
   fetchImpl: typeof fetch,
-): Promise<CurrentConditions> {
+): Promise<{ current: CurrentConditions; utcOffsetSeconds?: number }> {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.searchParams.set("latitude", location.latitude.toString());
   url.searchParams.set("longitude", location.longitude.toString());
@@ -369,23 +273,26 @@ async function fetchOpenMeteoConditions(
   const wmo = describeWmoCode(current.weather_code, isDay);
 
   return {
-    temperatureF: current.temperature_2m,
-    feelsLikeF: current.apparent_temperature,
-    highF: payload.daily?.temperature_2m_max?.[0] ?? null,
-    lowF: payload.daily?.temperature_2m_min?.[0] ?? null,
-    humidityPercent: current.relative_humidity_2m,
-    windSpeedMph: current.wind_speed_10m,
-    windDirectionDeg: current.wind_direction_10m,
-    windCompass: degreesToCompass(current.wind_direction_10m),
-    cloudCoverPercent: current.cloud_cover,
-    precipitationInches: current.precipitation,
-    weatherCode: current.weather_code,
-    conditionLabel: wmo.label,
-    category: wmo.category,
-    isDay,
-    observedAt: current.time,
-    timezone: payload.timezone,
-    timezoneAbbreviation: payload.timezone_abbreviation,
+    utcOffsetSeconds: payload.utc_offset_seconds,
+    current: {
+      temperatureF: current.temperature_2m,
+      feelsLikeF: current.apparent_temperature,
+      highF: payload.daily?.temperature_2m_max?.[0] ?? null,
+      lowF: payload.daily?.temperature_2m_min?.[0] ?? null,
+      humidityPercent: current.relative_humidity_2m,
+      windSpeedMph: current.wind_speed_10m,
+      windDirectionDeg: current.wind_direction_10m,
+      windCompass: degreesToCompass(current.wind_direction_10m),
+      cloudCoverPercent: current.cloud_cover,
+      precipitationInches: current.precipitation,
+      weatherCode: current.weather_code,
+      conditionLabel: wmo.label,
+      category: wmo.category,
+      isDay,
+      observedAt: current.time,
+      timezone: payload.timezone,
+      timezoneAbbreviation: payload.timezone_abbreviation,
+    },
   };
 }
 
@@ -413,11 +320,25 @@ export async function fetchWeatherByZip(
       };
     }
 
-    const current = await fetchOpenMeteoConditions(location, fetchImpl);
+    const { current, utcOffsetSeconds } = await fetchOpenMeteoConditions(
+      location,
+      fetchImpl,
+    );
+    const nowDate = now();
+    const astronomy = computeCelestialData(
+      nowDate,
+      location.latitude,
+      location.longitude,
+      {
+        timezone: current.timezone,
+        utcOffsetSeconds,
+      },
+    );
     const data: WeatherData = {
       location,
       current,
-      fetchedAt: now().toISOString(),
+      astronomy,
+      fetchedAt: nowDate.toISOString(),
     };
 
     return { ok: true, data };

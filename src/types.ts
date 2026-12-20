@@ -16,6 +16,47 @@ export type WeatherCategory =
   | "snow"
   | "thunderstorm";
 
+export interface SkyPoint {
+  azimuthDeg: number;
+  altitudeDeg: number;
+}
+
+export interface SunData {
+  azimuthDeg: number;
+  azimuthCompass: string;
+  altitudeDeg: number;
+  isAboveHorizon: boolean;
+  sunrise: string | null;
+  sunset: string | null;
+  solarNoon: string | null;
+  alwaysUp: boolean;
+  alwaysDown: boolean;
+  path: SkyPoint[];
+}
+
+export interface MoonData {
+  azimuthDeg: number;
+  azimuthCompass: string;
+  altitudeDeg: number;
+  isAboveHorizon: boolean;
+  illuminationFraction: number;
+  phase: number;
+  phaseLabel: string;
+  waxing: boolean;
+  distanceKm: number | null;
+  moonrise: string | null;
+  moonset: string | null;
+  alwaysUp: boolean;
+  alwaysDown: boolean;
+  path: SkyPoint[];
+}
+
+export interface CelestialData {
+  computedAt: string;
+  sun: SunData;
+  moon: MoonData;
+}
+
 export interface CustomConditionsInput {
   temperatureF: number;
   feelsLikeF: number;
@@ -28,6 +69,11 @@ export interface CustomConditionsInput {
   precipitationInches: number;
   weatherCode: number;
   isDay: boolean;
+  sunAltitudeDeg: number;
+  sunAzimuthDeg: number;
+  moonAltitudeDeg: number;
+  moonAzimuthDeg: number;
+  moonPhase: number;
 }
 
 export interface ConditionPreset {
@@ -69,6 +115,7 @@ export interface CurrentConditions {
 export interface WeatherData {
   location: WeatherLocation;
   current: CurrentConditions;
+  astronomy: CelestialData;
   fetchedAt: string;
 }
 
@@ -78,6 +125,11 @@ export type WeatherResult =
 
 export interface SnowglobeApi {
   getWeatherByZip: (zip: string) => Promise<WeatherResult>;
+  getCelestialPosition: (
+    latitude: number,
+    longitude: number,
+    timezone?: string,
+  ) => Promise<CelestialData>;
 }
 
 declare global {

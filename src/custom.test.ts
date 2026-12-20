@@ -49,6 +49,11 @@ describe("sanitizeCustomConditions", () => {
       precipitationInches: 1.236,
       weatherCode: 63,
       isDay: false,
+      sunAltitudeDeg: 140,
+      sunAzimuthDeg: -20,
+      moonAltitudeDeg: -120,
+      moonAzimuthDeg: 500,
+      moonPhase: 1.5,
     });
 
     assert.deepEqual(result, {
@@ -63,6 +68,11 @@ describe("sanitizeCustomConditions", () => {
       precipitationInches: 1.24,
       weatherCode: 63,
       isDay: false,
+      sunAltitudeDeg: 90,
+      sunAzimuthDeg: 0,
+      moonAltitudeDeg: -90,
+      moonAzimuthDeg: 359,
+      moonPhase: 1,
     });
   });
 
@@ -81,11 +91,16 @@ describe("sanitizeCustomConditions", () => {
     assert.equal(result.isDay, DEFAULT_CUSTOM_CONDITIONS.isDay);
     assert.equal(result.precipitationInches, 0);
     assert.equal(Object.is(result.precipitationInches, -0), false);
+    assert.equal(result.sunAltitudeDeg, DEFAULT_CUSTOM_CONDITIONS.sunAltitudeDeg);
+    assert.equal(result.sunAzimuthDeg, DEFAULT_CUSTOM_CONDITIONS.sunAzimuthDeg);
+    assert.equal(result.moonAltitudeDeg, DEFAULT_CUSTOM_CONDITIONS.moonAltitudeDeg);
+    assert.equal(result.moonAzimuthDeg, DEFAULT_CUSTOM_CONDITIONS.moonAzimuthDeg);
+    assert.equal(result.moonPhase, DEFAULT_CUSTOM_CONDITIONS.moonPhase);
   });
 });
 
 describe("buildCustomWeatherData", () => {
-  it("builds WeatherData with derived compass direction, condition label, and category", () => {
+  it("builds WeatherData with derived compass direction, condition label, category, and astronomy", () => {
     const fixedNow = new Date("2026-12-20T18:00:00.000Z");
     const input: CustomConditionsInput = {
       temperatureF: 72,
@@ -99,6 +114,11 @@ describe("buildCustomWeatherData", () => {
       precipitationInches: 0,
       weatherCode: 0,
       isDay: false,
+      sunAltitudeDeg: -24,
+      sunAzimuthDeg: 315,
+      moonAltitudeDeg: 42,
+      moonAzimuthDeg: 180,
+      moonPhase: 0.5,
     };
 
     const weather = buildCustomWeatherData(input, "Starry Night", () => fixedNow);
@@ -111,6 +131,16 @@ describe("buildCustomWeatherData", () => {
     assert.equal(weather.current.temperatureF, 72);
     assert.equal(weather.current.highF, 78);
     assert.equal(weather.current.lowF, 61);
+    assert.equal(weather.astronomy.sun.altitudeDeg, -24);
+    assert.equal(weather.astronomy.sun.azimuthDeg, 315);
+    assert.equal(weather.astronomy.sun.azimuthCompass, "NW");
+    assert.equal(weather.astronomy.sun.isAboveHorizon, false);
+    assert.equal(weather.astronomy.moon.altitudeDeg, 42);
+    assert.equal(weather.astronomy.moon.azimuthDeg, 180);
+    assert.equal(weather.astronomy.moon.azimuthCompass, "S");
+    assert.equal(weather.astronomy.moon.isAboveHorizon, true);
+    assert.equal(weather.astronomy.moon.phaseLabel, "Full Moon");
+    assert.equal(weather.astronomy.moon.illuminationFraction, 1);
     assert.equal(weather.fetchedAt, "2026-12-20T18:00:00.000Z");
   });
 
@@ -121,7 +151,7 @@ describe("buildCustomWeatherData", () => {
 });
 
 describe("extractCustomConditionsFromWeather", () => {
-  it("extracts measurements and provides sensible bounds when high/low are null", () => {
+  it("extracts measurements and celestial values and provides sensible bounds when high/low are null", () => {
     const liveData: WeatherData = {
       location: {
         zip: "10001",
@@ -149,6 +179,37 @@ describe("extractCustomConditionsFromWeather", () => {
         timezone: "America/New_York",
         timezoneAbbreviation: "GMT-5",
       },
+      astronomy: {
+        computedAt: "2026-12-20T17:30:00.000Z",
+        sun: {
+          azimuthDeg: 189.2,
+          azimuthCompass: "S",
+          altitudeDeg: 25.3,
+          isAboveHorizon: true,
+          sunrise: "2026-12-20T12:16:08.000Z",
+          sunset: "2026-12-20T21:31:11.000Z",
+          solarNoon: "2026-12-20T16:53:40.000Z",
+          alwaysUp: false,
+          alwaysDown: false,
+          path: [],
+        },
+        moon: {
+          azimuthDeg: 54.6,
+          azimuthCompass: "NE",
+          altitudeDeg: -8.2,
+          isAboveHorizon: false,
+          illuminationFraction: 0.84,
+          phase: 0.371,
+          phaseLabel: "Waxing Gibbous",
+          waxing: true,
+          distanceKm: 368559,
+          moonrise: "2026-12-20T18:19:26.000Z",
+          moonset: "2026-12-20T08:17:45.000Z",
+          alwaysUp: false,
+          alwaysDown: false,
+          path: [],
+        },
+      },
       fetchedAt: "2026-12-20T17:30:00.000Z",
     };
 
@@ -165,6 +226,11 @@ describe("extractCustomConditionsFromWeather", () => {
       precipitationInches: 0.13,
       weatherCode: 61,
       isDay: true,
+      sunAltitudeDeg: 25,
+      sunAzimuthDeg: 189,
+      moonAltitudeDeg: -8,
+      moonAzimuthDeg: 55,
+      moonPhase: 0.37,
     });
   });
 });
@@ -200,6 +266,11 @@ describe("saveUserPreset & deleteUserPreset", () => {
     precipitationInches: 0,
     weatherCode: 45,
     isDay: true,
+    sunAltitudeDeg: 18,
+    sunAzimuthDeg: 105,
+    moonAltitudeDeg: -20,
+    moonAzimuthDeg: 290,
+    moonPhase: 0.25,
   };
 
   it("saves a new user preset with normalized name", () => {

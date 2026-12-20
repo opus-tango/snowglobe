@@ -31,5 +31,8 @@
     "electron": "^45.8.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "suncalc": "^2.1.4"
   }
 }

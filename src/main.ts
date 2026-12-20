@@ -1,15 +1,16 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, ipcMain } from "electron";
+import { computeCelestialData } from "./astronomy.js";
 import { fetchWeatherByZip } from "./weather.js";
-import type { WeatherResult } from "./types.js";
+import type { CelestialData, WeatherResult } from "./types.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const createWindow = (): void => {
   const win = new BrowserWindow({
     width: 720,
-    height: 780,
+    height: 860,
     minWidth: 460,
     minHeight: 540,
     backgroundColor: "#020617",
@@ -35,6 +36,28 @@ ipcMain.handle(
     }
 
     return fetchWeatherByZip(zip);
+  },
+);
+
+ipcMain.handle(
+  "celestial:getPosition",
+  (
+    _event,
+    latitude: unknown,
+    longitude: unknown,
+    timezone: unknown,
+  ): CelestialData => {
+    const lat =
+      typeof latitude === "number" && Number.isFinite(latitude)
+        ? Math.min(90, Math.max(-90, latitude))
+        : 0;
+    const lng =
+      typeof longitude === "number" && Number.isFinite(longitude)
+        ? Math.min(180, Math.max(-180, longitude))
+        : 0;
+    const tz = typeof timezone === "string" && timezone.trim() ? timezone : undefined;
+
+    return computeCelestialData(new Date(), lat, lng, { timezone: tz });
   },
 );
 

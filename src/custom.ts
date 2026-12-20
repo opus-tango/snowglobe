@@ -1,9 +1,14 @@
+import {
+  degreesToCompass,
+  describeMoonPhase,
+  describeWmoCode,
+  moonPhaseToIllumination,
+} from "./format.js";
 import type {
   ConditionPreset,
   CustomConditionsInput,
   WeatherData,
 } from "./types.js";
-import { degreesToCompass, describeWmoCode } from "./weather.js";
 
 export interface SliderBounds {
   readonly min: number;
@@ -26,6 +31,11 @@ export const MEASUREMENT_BOUNDS: Readonly<
   windDirectionDeg: { min: 0, max: 359, step: 1 },
   cloudCoverPercent: { min: 0, max: 100, step: 1 },
   precipitationInches: { min: 0, max: 4, step: 0.01 },
+  sunAltitudeDeg: { min: -90, max: 90, step: 1 },
+  sunAzimuthDeg: { min: 0, max: 359, step: 1 },
+  moonAltitudeDeg: { min: -90, max: 90, step: 1 },
+  moonAzimuthDeg: { min: 0, max: 359, step: 1 },
+  moonPhase: { min: 0, max: 1, step: 0.01 },
 };
 
 export interface WmoConditionOption {
@@ -88,6 +98,11 @@ export const DEFAULT_SEASON_PRESETS: readonly ConditionPreset[] = [
       precipitationInches: 0.25,
       weatherCode: 61,
       isDay: true,
+      sunAltitudeDeg: 46,
+      sunAzimuthDeg: 152,
+      moonAltitudeDeg: -18,
+      moonAzimuthDeg: 305,
+      moonPhase: 0.18,
     },
   },
   {
@@ -107,6 +122,11 @@ export const DEFAULT_SEASON_PRESETS: readonly ConditionPreset[] = [
       precipitationInches: 0,
       weatherCode: 0,
       isDay: true,
+      sunAltitudeDeg: 70,
+      sunAzimuthDeg: 192,
+      moonAltitudeDeg: 22,
+      moonAzimuthDeg: 85,
+      moonPhase: 0.35,
     },
   },
   {
@@ -126,6 +146,11 @@ export const DEFAULT_SEASON_PRESETS: readonly ConditionPreset[] = [
       precipitationInches: 0,
       weatherCode: 2,
       isDay: true,
+      sunAltitudeDeg: 34,
+      sunAzimuthDeg: 218,
+      moonAltitudeDeg: 14,
+      moonAzimuthDeg: 110,
+      moonPhase: 0.5,
     },
   },
   {
@@ -145,6 +170,11 @@ export const DEFAULT_SEASON_PRESETS: readonly ConditionPreset[] = [
       precipitationInches: 1.15,
       weatherCode: 75,
       isDay: true,
+      sunAltitudeDeg: 22,
+      sunAzimuthDeg: 185,
+      moonAltitudeDeg: -12,
+      moonAzimuthDeg: 45,
+      moonPhase: 0.75,
     },
   },
 ];
@@ -234,6 +264,32 @@ export function sanitizeCustomConditions(
     ),
     weatherCode,
     isDay,
+    sunAltitudeDeg: clampNumber(
+      input.sunAltitudeDeg,
+      MEASUREMENT_BOUNDS.sunAltitudeDeg,
+      fallback.sunAltitudeDeg,
+    ),
+    sunAzimuthDeg: clampNumber(
+      input.sunAzimuthDeg,
+      MEASUREMENT_BOUNDS.sunAzimuthDeg,
+      fallback.sunAzimuthDeg,
+    ),
+    moonAltitudeDeg: clampNumber(
+      input.moonAltitudeDeg,
+      MEASUREMENT_BOUNDS.moonAltitudeDeg,
+      fallback.moonAltitudeDeg,
+    ),
+    moonAzimuthDeg: clampNumber(
+      input.moonAzimuthDeg,
+      MEASUREMENT_BOUNDS.moonAzimuthDeg,
+      fallback.moonAzimuthDeg,
+    ),
+    moonPhase: clampNumber(
+      input.moonPhase,
+      MEASUREMENT_BOUNDS.moonPhase,
+      fallback.moonPhase,
+      2,
+    ),
   };
 }
 
@@ -245,6 +301,9 @@ export function buildCustomWeatherData(
   const conditions = sanitizeCustomConditions(rawConditions);
   const wmo = describeWmoCode(conditions.weatherCode, conditions.isDay);
   const label = presetName?.trim() || "Custom Conditions";
+  const timestamp = now().toISOString();
+  const illuminationFraction =
+    Math.round(moonPhaseToIllumination(conditions.moonPhase) * 10_000) / 10_000;
 
   return {
     location: {
@@ -273,14 +332,45 @@ export function buildCustomWeatherData(
       timezone: "Local",
       timezoneAbbreviation: "",
     },
-    fetchedAt: now().toISOString(),
+    astronomy: {
+      computedAt: timestamp,
+      sun: {
+        azimuthDeg: conditions.sunAzimuthDeg,
+        azimuthCompass: degreesToCompass(conditions.sunAzimuthDeg),
+        altitudeDeg: conditions.sunAltitudeDeg,
+        isAboveHorizon: conditions.sunAltitudeDeg >= 0,
+        sunrise: null,
+        sunset: null,
+        solarNoon: null,
+        alwaysUp: false,
+        alwaysDown: false,
+        path: [],
+      },
+      moon: {
+        azimuthDeg: conditions.moonAzimuthDeg,
+        azimuthCompass: degreesToCompass(conditions.moonAzimuthDeg),
+        altitudeDeg: conditions.moonAltitudeDeg,
+        isAboveHorizon: conditions.moonAltitudeDeg >= 0,
+        illuminationFraction,
+        phase: conditions.moonPhase,
+        phaseLabel: describeMoonPhase(conditions.moonPhase),
+        waxing: conditions.moonPhase < 0.5,
+        distanceKm: null,
+        moonrise: null,
+        moonset: null,
+        alwaysUp: false,
+        alwaysDown: false,
+        path: [],
+      },
+    },
+    fetchedAt: timestamp,
   };
 }
 
 export function extractCustomConditionsFromWeather(
   data: WeatherData,
 ): CustomConditionsInput {
-  const { current } = data;
+  const { current, astronomy } = data;
   return sanitizeCustomConditions({
     temperatureF: current.temperatureF,
     feelsLikeF: current.feelsLikeF,
@@ -293,6 +383,11 @@ export function extractCustomConditionsFromWeather(
     precipitationInches: current.precipitationInches,
     weatherCode: current.weatherCode,
     isDay: current.isDay,
+    sunAltitudeDeg: astronomy.sun.altitudeDeg,
+    sunAzimuthDeg: astronomy.sun.azimuthDeg,
+    moonAltitudeDeg: astronomy.moon.altitudeDeg,
+    moonAzimuthDeg: astronomy.moon.azimuthDeg,
+    moonPhase: astronomy.moon.phase,
   });
 }
 
@@ -312,7 +407,12 @@ export function conditionsEqual(
     Math.round(a.precipitationInches * 100) ===
       Math.round(b.precipitationInches * 100) &&
     a.weatherCode === b.weatherCode &&
-    a.isDay === b.isDay
+    a.isDay === b.isDay &&
+    a.sunAltitudeDeg === b.sunAltitudeDeg &&
+    a.sunAzimuthDeg === b.sunAzimuthDeg &&
+    a.moonAltitudeDeg === b.moonAltitudeDeg &&
+    a.moonAzimuthDeg === b.moonAzimuthDeg &&
+    Math.round(a.moonPhase * 100) === Math.round(b.moonPhase * 100)
   );
 }
 

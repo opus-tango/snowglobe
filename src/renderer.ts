@@ -13,13 +13,20 @@ import {
   saveUserPreset,
 } from "./custom.js";
 import {
+  degreesToCompass,
+  describeMoonPhase,
+  formatAltitude,
+  formatAzimuth,
+  formatCelestialTime,
   formatLocationTitle,
   formatObservationTime,
   formatPrecip,
   formatTemp,
   formatTempSummary,
   formatWind,
+  moonPhaseToIllumination,
 } from "./format.js";
+import { renderMoonPhaseSvg, renderSkyDiagramSvg } from "./sky-visual.js";
 import type {
   ConditionPreset,
   CustomConditionsInput,
@@ -29,7 +36,6 @@ import type {
   WeatherData,
   WeatherMode,
 } from "./types.js";
-import { degreesToCompass } from "./weather.js";
 
 const STORAGE_ZIP_KEY = "snowglobe:lastZip";
 const STORAGE_UNIT_KEY = "snowglobe:unit";
@@ -111,6 +117,22 @@ const metricWindEl = getElement<HTMLElement>("metric-wind");
 const metricCloudsEl = getElement<HTMLElement>("metric-clouds");
 const metricPrecipEl = getElement<HTMLElement>("metric-precip");
 
+const skyDiagramEl = getElement<HTMLDivElement>("sky-diagram");
+const sunStatusBadgeEl = getElement<HTMLSpanElement>("sun-status-badge");
+const sunAltitudeEl = getElement<HTMLElement>("sun-altitude");
+const sunAzimuthEl = getElement<HTMLElement>("sun-azimuth");
+const sunTimesRowEl = getElement<HTMLDivElement>("sun-times-row");
+const sunSunriseEl = getElement<HTMLElement>("sun-sunrise");
+const sunSunsetEl = getElement<HTMLElement>("sun-sunset");
+const moonPhaseIconEl = getElement<HTMLDivElement>("moon-phase-icon");
+const moonPhaseLabelEl = getElement<HTMLSpanElement>("moon-phase-label");
+const moonStatusBadgeEl = getElement<HTMLSpanElement>("moon-status-badge");
+const moonAltitudeEl = getElement<HTMLElement>("moon-altitude");
+const moonAzimuthEl = getElement<HTMLElement>("moon-azimuth");
+const moonTimesRowEl = getElement<HTMLDivElement>("moon-times-row");
+const moonRiseEl = getElement<HTMLElement>("moon-rise");
+const moonSetEl = getElement<HTMLElement>("moon-set");
+
 const customPanel = getElement<HTMLElement>("custom-panel");
 const copyFromLiveBtn = getElement<HTMLButtonElement>("copy-from-live-btn");
 const seasonPresetsList = getElement<HTMLDivElement>("season-presets-list");
@@ -135,6 +157,11 @@ const sliderClouds = getElement<HTMLInputElement>("slider-clouds");
 const sliderWindSpeed = getElement<HTMLInputElement>("slider-wind-speed");
 const sliderWindDir = getElement<HTMLInputElement>("slider-wind-dir");
 const sliderPrecip = getElement<HTMLInputElement>("slider-precip");
+const sliderSunAlt = getElement<HTMLInputElement>("slider-sun-alt");
+const sliderSunAz = getElement<HTMLInputElement>("slider-sun-az");
+const sliderMoonAlt = getElement<HTMLInputElement>("slider-moon-alt");
+const sliderMoonAz = getElement<HTMLInputElement>("slider-moon-az");
+const sliderMoonPhase = getElement<HTMLInputElement>("slider-moon-phase");
 
 const valueTemp = getElement<HTMLSpanElement>("value-temp");
 const valueFeelsLike = getElement<HTMLSpanElement>("value-feels-like");
@@ -145,6 +172,11 @@ const valueClouds = getElement<HTMLSpanElement>("value-clouds");
 const valueWindSpeed = getElement<HTMLSpanElement>("value-wind-speed");
 const valueWindDir = getElement<HTMLSpanElement>("value-wind-dir");
 const valuePrecip = getElement<HTMLSpanElement>("value-precip");
+const valueSunAlt = getElement<HTMLSpanElement>("value-sun-alt");
+const valueSunAz = getElement<HTMLSpanElement>("value-sun-az");
+const valueMoonAlt = getElement<HTMLSpanElement>("value-moon-alt");
+const valueMoonAz = getElement<HTMLSpanElement>("value-moon-az");
+const valueMoonPhase = getElement<HTMLSpanElement>("value-moon-phase");
 
 let liveWeather: WeatherData | null = null;
 let currentUnit: TemperatureUnit = loadStoredUnit();
@@ -331,6 +363,96 @@ function setLoading(loading: boolean): void {
   }
 }
 
+function applyHorizonBadge(
+  badge: HTMLSpanElement,
+  isAboveHorizon: boolean,
+  aboveClasses: readonly string[],
+): void {
+  const belowClasses = ["border-white/10", "bg-white/5", "text-slate-400"];
+  badge.textContent = isAboveHorizon ? "Above horizon" : "Below horizon";
+  badge.classList.remove(
+    "border-amber-400/30",
+    "bg-amber-400/10",
+    "text-amber-200",
+    "border-indigo-300/30",
+    "bg-indigo-400/15",
+    "text-indigo-200",
+    ...belowClasses,
+  );
+  badge.classList.add(...(isAboveHorizon ? aboveClasses : belowClasses));
+}
+
+function renderAstronomy(data: WeatherData, isCustom: boolean): void {
+  const { astronomy, current } = data;
+  const { sun, moon } = astronomy;
+  const tz = isCustom ? undefined : current.timezone;
+
+  skyDiagramEl.innerHTML = renderSkyDiagramSvg(astronomy);
+
+  applyHorizonBadge(sunStatusBadgeEl, sun.isAboveHorizon, [
+    "border-amber-400/30",
+    "bg-amber-400/10",
+    "text-amber-200",
+  ]);
+  sunAltitudeEl.textContent = formatAltitude(sun.altitudeDeg);
+  sunAzimuthEl.textContent = formatAzimuth(sun.azimuthDeg, sun.azimuthCompass);
+
+  if (isCustom) {
+    sunTimesRowEl.classList.add("hidden");
+    sunTimesRowEl.classList.remove("flex");
+  } else {
+    sunTimesRowEl.classList.remove("hidden");
+    sunTimesRowEl.classList.add("flex");
+    if (sun.alwaysUp) {
+      sunSunriseEl.textContent = "Always up";
+      sunSunsetEl.textContent = "—";
+    } else if (sun.alwaysDown) {
+      sunSunriseEl.textContent = "Always down";
+      sunSunsetEl.textContent = "—";
+    } else {
+      sunSunriseEl.textContent = formatCelestialTime(sun.sunrise, tz);
+      sunSunsetEl.textContent = formatCelestialTime(sun.sunset, tz);
+    }
+  }
+
+  moonPhaseIconEl.innerHTML = renderMoonPhaseSvg(
+    moon.illuminationFraction,
+    moon.waxing,
+    24,
+  );
+  const illumPercent = Math.round(moon.illuminationFraction * 100);
+  moonPhaseLabelEl.textContent = `${moon.phaseLabel} · ${illumPercent}%`;
+
+  applyHorizonBadge(moonStatusBadgeEl, moon.isAboveHorizon, [
+    "border-indigo-300/30",
+    "bg-indigo-400/15",
+    "text-indigo-200",
+  ]);
+  moonAltitudeEl.textContent = formatAltitude(moon.altitudeDeg);
+  moonAzimuthEl.textContent = formatAzimuth(
+    moon.azimuthDeg,
+    moon.azimuthCompass,
+  );
+
+  if (isCustom) {
+    moonTimesRowEl.classList.add("hidden");
+    moonTimesRowEl.classList.remove("flex");
+  } else {
+    moonTimesRowEl.classList.remove("hidden");
+    moonTimesRowEl.classList.add("flex");
+    if (moon.alwaysUp) {
+      moonRiseEl.textContent = "Always up";
+      moonSetEl.textContent = "—";
+    } else if (moon.alwaysDown) {
+      moonRiseEl.textContent = "Always down";
+      moonSetEl.textContent = "—";
+    } else {
+      moonRiseEl.textContent = formatCelestialTime(moon.moonrise, tz);
+      moonSetEl.textContent = formatCelestialTime(moon.moonset, tz);
+    }
+  }
+}
+
 function renderWeather(data: WeatherData, isCustom: boolean): void {
   const { location, current } = data;
   const unitLabel = `°${currentUnit}`;
@@ -367,6 +489,8 @@ function renderWeather(data: WeatherData, isCustom: boolean): void {
     current.precipitationInches,
     currentUnit,
   );
+
+  renderAstronomy(data, isCustom);
 
   setBackgroundCategory(current.category);
 
@@ -411,6 +535,14 @@ function renderCustomReadouts(): void {
     customConditions.precipitationInches,
     currentUnit,
   );
+  valueSunAlt.textContent = `${Math.round(customConditions.sunAltitudeDeg)}°`;
+  valueSunAz.textContent = `${Math.round(customConditions.sunAzimuthDeg)}° ${degreesToCompass(customConditions.sunAzimuthDeg)}`;
+  valueMoonAlt.textContent = `${Math.round(customConditions.moonAltitudeDeg)}°`;
+  valueMoonAz.textContent = `${Math.round(customConditions.moonAzimuthDeg)}° ${degreesToCompass(customConditions.moonAzimuthDeg)}`;
+  const customMoonIllum = Math.round(
+    moonPhaseToIllumination(customConditions.moonPhase) * 100,
+  );
+  valueMoonPhase.textContent = `${describeMoonPhase(customConditions.moonPhase)} · ${customMoonIllum}%`;
 }
 
 function syncCustomInputsFromState(): void {
@@ -424,6 +556,11 @@ function syncCustomInputsFromState(): void {
   sliderWindSpeed.value = String(customConditions.windSpeedMph);
   sliderWindDir.value = String(customConditions.windDirectionDeg);
   sliderPrecip.value = customConditions.precipitationInches.toFixed(2);
+  sliderSunAlt.value = String(customConditions.sunAltitudeDeg);
+  sliderSunAz.value = String(customConditions.sunAzimuthDeg);
+  sliderMoonAlt.value = String(customConditions.moonAltitudeDeg);
+  sliderMoonAz.value = String(customConditions.moonAzimuthDeg);
+  sliderMoonPhase.value = customConditions.moonPhase.toFixed(2);
   renderDayNightButtons();
   renderCustomReadouts();
 }
@@ -562,6 +699,11 @@ function initCustomControls(): void {
     [sliderWindSpeed, "windSpeedMph"],
     [sliderWindDir, "windDirectionDeg"],
     [sliderPrecip, "precipitationInches"],
+    [sliderSunAlt, "sunAltitudeDeg"],
+    [sliderSunAz, "sunAzimuthDeg"],
+    [sliderMoonAlt, "moonAltitudeDeg"],
+    [sliderMoonAz, "moonAzimuthDeg"],
+    [sliderMoonPhase, "moonPhase"],
   ];
 
   for (const [input, key] of sliderConfigs) {
@@ -808,6 +950,38 @@ document.querySelectorAll<HTMLButtonElement>("[data-sample-zip]").forEach((btn) 
   });
 });
 
+async function refreshLiveCelestialPosition(): Promise<void> {
+  if (currentMode !== "live" || isLoading || !liveWeather) {
+    return;
+  }
+
+  const targetZip = liveWeather.location.zip;
+  const { latitude, longitude } = liveWeather.location;
+  const { timezone } = liveWeather.current;
+
+  try {
+    const astronomy = await window.snowglobe.getCelestialPosition(
+      latitude,
+      longitude,
+      timezone,
+    );
+    if (
+      currentMode !== "live" ||
+      !liveWeather ||
+      liveWeather.location.zip !== targetZip
+    ) {
+      return;
+    }
+    liveWeather = {
+      ...liveWeather,
+      astronomy,
+    };
+    renderAstronomy(liveWeather, false);
+  } catch {
+    // Keep last computed celestial positions on transient IPC failure
+  }
+}
+
 initCustomControls();
 renderUnitButtons();
 
@@ -817,3 +991,7 @@ if (savedZip) {
 }
 
 applyMode(currentMode);
+
+window.setInterval(() => {
+  void refreshLiveCelestialPosition();
+}, 60_000);
