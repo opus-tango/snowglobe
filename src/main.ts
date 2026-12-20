@@ -9,10 +9,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const createWindow = (): void => {
   const win = new BrowserWindow({
-    width: 720,
-    height: 860,
-    minWidth: 460,
-    minHeight: 540,
+    width: 1920,
+    height: 1080,
+    minWidth: 1280,
+    minHeight: 720,
     backgroundColor: "#020617",
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
@@ -55,7 +55,8 @@ ipcMain.handle(
       typeof longitude === "number" && Number.isFinite(longitude)
         ? Math.min(180, Math.max(-180, longitude))
         : 0;
-    const tz = typeof timezone === "string" && timezone.trim() ? timezone : undefined;
+    const tz =
+      typeof timezone === "string" && timezone.trim() ? timezone : undefined;
 
     return computeCelestialData(new Date(), lat, lng, { timezone: tz });
   },
