@@ -1,4 +1,18 @@
 import {
+  DEFAULT_CUSTOM_CONDITIONS,
+  DEFAULT_SEASON_PRESETS,
+  MEASUREMENT_BOUNDS,
+  WMO_CONDITION_OPTIONS,
+  buildCustomWeatherData,
+  conditionsEqual,
+  deleteUserPreset,
+  extractCustomConditionsFromWeather,
+  findMatchingPreset,
+  parseStoredCustomConditions,
+  parseStoredUserPresets,
+  saveUserPreset,
+} from "./custom.js";
+import {
   formatLocationTitle,
   formatObservationTime,
   formatPrecip,
@@ -7,13 +21,21 @@ import {
   formatWind,
 } from "./format.js";
 import type {
+  ConditionPreset,
+  CustomConditionsInput,
+  SeasonTag,
   TemperatureUnit,
   WeatherCategory,
   WeatherData,
+  WeatherMode,
 } from "./types.js";
+import { degreesToCompass } from "./weather.js";
 
 const STORAGE_ZIP_KEY = "snowglobe:lastZip";
 const STORAGE_UNIT_KEY = "snowglobe:unit";
+const STORAGE_MODE_KEY = "snowglobe:mode";
+const STORAGE_CUSTOM_CONDITIONS_KEY = "snowglobe:customConditions";
+const STORAGE_USER_PRESETS_KEY = "snowglobe:customPresets";
 
 const WEATHER_BG_CLASSES = [
   "weather-bg-default",
@@ -28,6 +50,13 @@ const WEATHER_BG_CLASSES = [
   "weather-bg-snow",
   "weather-bg-thunderstorm",
 ] as const;
+
+const SEASON_LABELS: Record<SeasonTag, { label: string; accent: string }> = {
+  spring: { label: "Spring", accent: "text-emerald-300" },
+  summer: { label: "Summer", accent: "text-amber-300" },
+  autumn: { label: "Autumn", accent: "text-orange-300" },
+  winter: { label: "Winter", accent: "text-cyan-200" },
+};
 
 const WEATHER_ICONS: Record<WeatherCategory, string> = {
   "clear-day": `<svg class="h-14 w-14 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5" fill="currentColor" fill-opacity="0.2"/><path d="M12 2.5v2"/><path d="M12 19.5v2"/><path d="m5.28 5.28 1.41 1.41"/><path d="m17.31 17.31 1.41 1.41"/><path d="M2.5 12h2"/><path d="M19.5 12h2"/><path d="m5.28 18.72 1.41-1.41"/><path d="m17.31 6.69 1.41-1.41"/></svg>`,
@@ -51,15 +80,22 @@ function getElement<T extends Element>(id: string): T {
 }
 
 const appBody = getElement<HTMLBodyElement>("app-body");
+const headerSubtitle = getElement<HTMLParagraphElement>("header-subtitle");
+const appFooter = getElement<HTMLElement>("app-footer");
+
+const modeLiveBtn = getElement<HTMLButtonElement>("mode-live-btn");
+const modeCustomBtn = getElement<HTMLButtonElement>("mode-custom-btn");
+const unitFBtn = getElement<HTMLButtonElement>("unit-f-btn");
+const unitCBtn = getElement<HTMLButtonElement>("unit-c-btn");
+
 const zipForm = getElement<HTMLFormElement>("zip-form");
 const zipInput = getElement<HTMLInputElement>("zip-input");
 const zipSubmit = getElement<HTMLButtonElement>("zip-submit");
-const unitFBtn = getElement<HTMLButtonElement>("unit-f-btn");
-const unitCBtn = getElement<HTMLButtonElement>("unit-c-btn");
 const errorBanner = getElement<HTMLDivElement>("error-banner");
 const emptyState = getElement<HTMLElement>("empty-state");
 const loadingState = getElement<HTMLElement>("loading-state");
 const weatherCard = getElement<HTMLElement>("weather-card");
+const customModeBadge = getElement<HTMLSpanElement>("custom-mode-badge");
 const refreshBtn = getElement<HTMLButtonElement>("refresh-btn");
 const refreshIcon = getElement<SVGSVGElement>("refresh-icon");
 
@@ -75,10 +111,54 @@ const metricWindEl = getElement<HTMLElement>("metric-wind");
 const metricCloudsEl = getElement<HTMLElement>("metric-clouds");
 const metricPrecipEl = getElement<HTMLElement>("metric-precip");
 
-let currentWeather: WeatherData | null = null;
+const customPanel = getElement<HTMLElement>("custom-panel");
+const copyFromLiveBtn = getElement<HTMLButtonElement>("copy-from-live-btn");
+const seasonPresetsList = getElement<HTMLDivElement>("season-presets-list");
+const savedPresetsList = getElement<HTMLDivElement>("saved-presets-list");
+const savedPresetsEmpty = getElement<HTMLParagraphElement>("saved-presets-empty");
+const savePresetForm = getElement<HTMLFormElement>("save-preset-form");
+const presetNameInput = getElement<HTMLInputElement>("preset-name-input");
+const presetFeedback = getElement<HTMLParagraphElement>("preset-feedback");
+
+const customWeatherCodeSelect = getElement<HTMLSelectElement>(
+  "custom-weather-code",
+);
+const customDayBtn = getElement<HTMLButtonElement>("custom-day-btn");
+const customNightBtn = getElement<HTMLButtonElement>("custom-night-btn");
+
+const sliderTemp = getElement<HTMLInputElement>("slider-temp");
+const sliderFeelsLike = getElement<HTMLInputElement>("slider-feels-like");
+const sliderHigh = getElement<HTMLInputElement>("slider-high");
+const sliderLow = getElement<HTMLInputElement>("slider-low");
+const sliderHumidity = getElement<HTMLInputElement>("slider-humidity");
+const sliderClouds = getElement<HTMLInputElement>("slider-clouds");
+const sliderWindSpeed = getElement<HTMLInputElement>("slider-wind-speed");
+const sliderWindDir = getElement<HTMLInputElement>("slider-wind-dir");
+const sliderPrecip = getElement<HTMLInputElement>("slider-precip");
+
+const valueTemp = getElement<HTMLSpanElement>("value-temp");
+const valueFeelsLike = getElement<HTMLSpanElement>("value-feels-like");
+const valueHigh = getElement<HTMLSpanElement>("value-high");
+const valueLow = getElement<HTMLSpanElement>("value-low");
+const valueHumidity = getElement<HTMLSpanElement>("value-humidity");
+const valueClouds = getElement<HTMLSpanElement>("value-clouds");
+const valueWindSpeed = getElement<HTMLSpanElement>("value-wind-speed");
+const valueWindDir = getElement<HTMLSpanElement>("value-wind-dir");
+const valuePrecip = getElement<HTMLSpanElement>("value-precip");
+
+let liveWeather: WeatherData | null = null;
 let currentUnit: TemperatureUnit = loadStoredUnit();
+let currentMode: WeatherMode = loadStoredMode();
+let userPresets: ConditionPreset[] = loadStoredUserPresets();
+let customConditions: CustomConditionsInput = loadStoredCustomConditions();
+let selectedPresetId: string | null =
+  findMatchingPreset(customConditions, getAllPresets())?.id ?? null;
 let isLoading = false;
 let activeRequestId = 0;
+
+function getAllPresets(): ConditionPreset[] {
+  return [...DEFAULT_SEASON_PRESETS, ...userPresets];
+}
 
 function loadStoredZip(): string | null {
   try {
@@ -112,25 +192,97 @@ function saveStoredUnit(unit: TemperatureUnit): void {
   }
 }
 
+function loadStoredMode(): WeatherMode {
+  try {
+    return localStorage.getItem(STORAGE_MODE_KEY) === "custom"
+      ? "custom"
+      : "live";
+  } catch {
+    return "live";
+  }
+}
+
+function saveStoredMode(mode: WeatherMode): void {
+  try {
+    localStorage.setItem(STORAGE_MODE_KEY, mode);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function loadStoredCustomConditions(): CustomConditionsInput {
+  try {
+    const parsed = parseStoredCustomConditions(
+      localStorage.getItem(STORAGE_CUSTOM_CONDITIONS_KEY),
+    );
+    return parsed ?? { ...DEFAULT_CUSTOM_CONDITIONS };
+  } catch {
+    return { ...DEFAULT_CUSTOM_CONDITIONS };
+  }
+}
+
+function saveStoredCustomConditions(conditions: CustomConditionsInput): void {
+  try {
+    localStorage.setItem(
+      STORAGE_CUSTOM_CONDITIONS_KEY,
+      JSON.stringify(conditions),
+    );
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function loadStoredUserPresets(): ConditionPreset[] {
+  try {
+    return parseStoredUserPresets(
+      localStorage.getItem(STORAGE_USER_PRESETS_KEY),
+    );
+  } catch {
+    return [];
+  }
+}
+
+function saveStoredUserPresets(presets: readonly ConditionPreset[]): void {
+  try {
+    localStorage.setItem(STORAGE_USER_PRESETS_KEY, JSON.stringify(presets));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 function setBackgroundCategory(category: WeatherCategory | null): void {
   for (const cls of WEATHER_BG_CLASSES) {
     appBody.classList.remove(cls);
   }
-  appBody.classList.add(category ? `weather-bg-${category}` : "weather-bg-default");
+  appBody.classList.add(
+    category ? `weather-bg-${category}` : "weather-bg-default",
+  );
+}
+
+function applySegmentedState(
+  btn: HTMLButtonElement,
+  active: boolean,
+): void {
+  const activeClasses = ["bg-sky-500", "text-slate-950"];
+  const inactiveClasses = ["text-slate-300", "hover:text-white"];
+  btn.setAttribute("aria-pressed", String(active));
+  btn.classList.remove(...activeClasses, ...inactiveClasses);
+  btn.classList.add(...(active ? activeClasses : inactiveClasses));
 }
 
 function renderUnitButtons(): void {
-  const activeClasses = ["bg-sky-500", "text-slate-950"];
-  const inactiveClasses = ["text-slate-300", "hover:text-white"];
+  applySegmentedState(unitFBtn, currentUnit === "F");
+  applySegmentedState(unitCBtn, currentUnit === "C");
+}
 
-  const apply = (btn: HTMLButtonElement, active: boolean): void => {
-    btn.setAttribute("aria-pressed", String(active));
-    btn.classList.remove(...activeClasses, ...inactiveClasses);
-    btn.classList.add(...(active ? activeClasses : inactiveClasses));
-  };
+function renderModeButtons(): void {
+  applySegmentedState(modeLiveBtn, currentMode === "live");
+  applySegmentedState(modeCustomBtn, currentMode === "custom");
+}
 
-  apply(unitFBtn, currentUnit === "F");
-  apply(unitCBtn, currentUnit === "C");
+function renderDayNightButtons(): void {
+  applySegmentedState(customDayBtn, customConditions.isDay);
+  applySegmentedState(customNightBtn, !customConditions.isDay);
 }
 
 function setError(message: string | null): void {
@@ -143,15 +295,32 @@ function setError(message: string | null): void {
   errorBanner.classList.remove("hidden");
 }
 
+function setPresetFeedback(
+  message: string | null,
+  tone: "info" | "error" = "info",
+): void {
+  if (!message) {
+    presetFeedback.textContent = "";
+    presetFeedback.classList.add("hidden");
+    presetFeedback.classList.remove("text-rose-300", "text-sky-300");
+    return;
+  }
+  presetFeedback.textContent = message;
+  presetFeedback.classList.remove("hidden", "text-rose-300", "text-sky-300");
+  presetFeedback.classList.add(
+    tone === "error" ? "text-rose-300" : "text-sky-300",
+  );
+}
+
 function setLoading(loading: boolean): void {
   isLoading = loading;
   zipSubmit.disabled = loading;
   refreshBtn.disabled = loading;
   zipSubmit.textContent = loading ? "Loading…" : "Check";
 
-  if (loading) {
+  if (loading && currentMode === "live") {
     refreshIcon.classList.add("animate-spin");
-    if (!currentWeather) {
+    if (!liveWeather) {
       emptyState.classList.add("hidden");
       weatherCard.classList.add("hidden");
       loadingState.classList.remove("hidden");
@@ -162,21 +331,20 @@ function setLoading(loading: boolean): void {
   }
 }
 
-function renderWeather(data: WeatherData): void {
+function renderWeather(data: WeatherData, isCustom: boolean): void {
   const { location, current } = data;
   const unitLabel = `°${currentUnit}`;
 
-  locationNameEl.textContent = formatLocationTitle(
-    location.city,
-    location.state,
-    location.zip,
-  );
-  observationTimeEl.textContent = formatObservationTime(
-    current.observedAt,
-    current.timezoneAbbreviation,
-  );
+  locationNameEl.textContent = isCustom
+    ? location.city
+    : formatLocationTitle(location.city, location.state, location.zip);
+  observationTimeEl.textContent = isCustom
+    ? "Simulated conditions · No API request"
+    : formatObservationTime(current.observedAt, current.timezoneAbbreviation);
 
-  tempValueEl.textContent = String(formatTemp(current.temperatureF, currentUnit));
+  tempValueEl.textContent = String(
+    formatTemp(current.temperatureF, currentUnit),
+  );
   tempUnitEl.textContent = unitLabel;
   conditionLabelEl.textContent = current.conditionLabel;
   tempSummaryEl.textContent = formatTempSummary(
@@ -207,6 +375,283 @@ function renderWeather(data: WeatherData): void {
   weatherCard.classList.remove("hidden");
 }
 
+function getActivePreset(): ConditionPreset | null {
+  const all = getAllPresets();
+  if (selectedPresetId) {
+    const selected = all.find((preset) => preset.id === selectedPresetId);
+    if (selected && conditionsEqual(customConditions, selected.conditions)) {
+      return selected;
+    }
+  }
+  const matched = findMatchingPreset(customConditions, all);
+  selectedPresetId = matched?.id ?? null;
+  return matched;
+}
+
+function formatSliderWindSpeed(mph: number): string {
+  if (currentUnit === "C") {
+    return `${Math.round(mph * 1.60934)} km/h`;
+  }
+  return `${Math.round(mph)} mph`;
+}
+
+function renderCustomReadouts(): void {
+  const unitSuffix = `°${currentUnit}`;
+  valueTemp.textContent = `${formatTemp(customConditions.temperatureF, currentUnit)}${unitSuffix}`;
+  valueFeelsLike.textContent = `${formatTemp(customConditions.feelsLikeF, currentUnit)}${unitSuffix}`;
+  valueHigh.textContent = `${formatTemp(customConditions.highF, currentUnit)}${unitSuffix}`;
+  valueLow.textContent = `${formatTemp(customConditions.lowF, currentUnit)}${unitSuffix}`;
+  valueHumidity.textContent = `${Math.round(customConditions.humidityPercent)}%`;
+  valueClouds.textContent = `${Math.round(customConditions.cloudCoverPercent)}%`;
+  valueWindSpeed.textContent = formatSliderWindSpeed(
+    customConditions.windSpeedMph,
+  );
+  valueWindDir.textContent = `${Math.round(customConditions.windDirectionDeg)}° ${degreesToCompass(customConditions.windDirectionDeg)}`;
+  valuePrecip.textContent = formatPrecip(
+    customConditions.precipitationInches,
+    currentUnit,
+  );
+}
+
+function syncCustomInputsFromState(): void {
+  customWeatherCodeSelect.value = String(customConditions.weatherCode);
+  sliderTemp.value = String(customConditions.temperatureF);
+  sliderFeelsLike.value = String(customConditions.feelsLikeF);
+  sliderHigh.value = String(customConditions.highF);
+  sliderLow.value = String(customConditions.lowF);
+  sliderHumidity.value = String(customConditions.humidityPercent);
+  sliderClouds.value = String(customConditions.cloudCoverPercent);
+  sliderWindSpeed.value = String(customConditions.windSpeedMph);
+  sliderWindDir.value = String(customConditions.windDirectionDeg);
+  sliderPrecip.value = customConditions.precipitationInches.toFixed(2);
+  renderDayNightButtons();
+  renderCustomReadouts();
+}
+
+function renderPresetsList(): void {
+  const activePreset = getActivePreset();
+  const activeId = activePreset?.id ?? null;
+
+  seasonPresetsList.replaceChildren();
+  for (const preset of DEFAULT_SEASON_PRESETS) {
+    const isActive = preset.id === activeId;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.setAttribute("aria-pressed", String(isActive));
+    btn.className = isActive
+      ? "flex cursor-pointer flex-col items-start rounded-xl border border-sky-400/60 bg-sky-400/15 px-3 py-2 text-left transition"
+      : "flex cursor-pointer flex-col items-start rounded-xl border border-white/10 bg-slate-950/35 px-3 py-2 text-left transition hover:border-white/25 hover:bg-white/[0.08]";
+
+    if (preset.season) {
+      const seasonMeta = SEASON_LABELS[preset.season];
+      const tag = document.createElement("span");
+      tag.className = `text-[10px] font-semibold uppercase tracking-wider ${seasonMeta.accent}`;
+      tag.textContent = seasonMeta.label;
+      btn.appendChild(tag);
+    }
+
+    const title = document.createElement("span");
+    title.className = "mt-0.5 text-xs font-medium text-white";
+    title.textContent = preset.name;
+    btn.appendChild(title);
+
+    btn.addEventListener("click", () => {
+      applyPreset(preset);
+    });
+
+    seasonPresetsList.appendChild(btn);
+  }
+
+  savedPresetsList.replaceChildren();
+  if (userPresets.length === 0) {
+    savedPresetsList.classList.add("hidden");
+    savedPresetsList.classList.remove("flex");
+    savedPresetsEmpty.classList.remove("hidden");
+  } else {
+    savedPresetsList.classList.remove("hidden");
+    savedPresetsList.classList.add("flex");
+    savedPresetsEmpty.classList.add("hidden");
+
+    for (const preset of userPresets) {
+      const isActive = preset.id === activeId;
+      const chip = document.createElement("div");
+      chip.className = isActive
+        ? "inline-flex items-center overflow-hidden rounded-full border border-sky-400/60 bg-sky-400/15 text-xs text-white"
+        : "inline-flex items-center overflow-hidden rounded-full border border-white/10 bg-slate-950/40 text-xs text-slate-200 transition hover:border-white/25";
+
+      const selectBtn = document.createElement("button");
+      selectBtn.type = "button";
+      selectBtn.setAttribute("aria-pressed", String(isActive));
+      selectBtn.className =
+        "cursor-pointer py-1 pl-3 pr-2 font-medium transition hover:text-white";
+      selectBtn.textContent = preset.name;
+      selectBtn.addEventListener("click", () => {
+        applyPreset(preset);
+      });
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.setAttribute("aria-label", `Delete preset ${preset.name}`);
+      deleteBtn.title = `Delete ${preset.name}`;
+      deleteBtn.className =
+        "cursor-pointer border-l border-white/10 px-2 py-1 text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-200";
+      deleteBtn.textContent = "×";
+      deleteBtn.addEventListener("click", () => {
+        handleDeletePreset(preset);
+      });
+
+      chip.append(selectBtn, deleteBtn);
+      savedPresetsList.appendChild(chip);
+    }
+  }
+
+  copyFromLiveBtn.classList.toggle("hidden", liveWeather === null);
+}
+
+function renderCustomView(): void {
+  const activePreset = getActivePreset();
+  const weatherData = buildCustomWeatherData(
+    customConditions,
+    activePreset?.name ?? null,
+  );
+  renderWeather(weatherData, true);
+  renderCustomReadouts();
+  renderPresetsList();
+}
+
+function applyPreset(preset: ConditionPreset): void {
+  customConditions = { ...preset.conditions };
+  selectedPresetId = preset.id;
+  saveStoredCustomConditions(customConditions);
+  setPresetFeedback(null);
+  syncCustomInputsFromState();
+  renderCustomView();
+}
+
+function handleDeletePreset(preset: ConditionPreset): void {
+  userPresets = deleteUserPreset(userPresets, preset.id);
+  saveStoredUserPresets(userPresets);
+  if (selectedPresetId === preset.id) {
+    selectedPresetId = null;
+  }
+  setPresetFeedback(`Deleted preset "${preset.name}".`);
+  renderCustomView();
+}
+
+function updateCustomConditions(patch: Partial<CustomConditionsInput>): void {
+  customConditions = {
+    ...customConditions,
+    ...patch,
+  };
+  saveStoredCustomConditions(customConditions);
+  setPresetFeedback(null);
+  renderDayNightButtons();
+  renderCustomView();
+}
+
+function initCustomControls(): void {
+  const sliderConfigs: Array<
+    [HTMLInputElement, Exclude<keyof CustomConditionsInput, "weatherCode" | "isDay">]
+  > = [
+    [sliderTemp, "temperatureF"],
+    [sliderFeelsLike, "feelsLikeF"],
+    [sliderHigh, "highF"],
+    [sliderLow, "lowF"],
+    [sliderHumidity, "humidityPercent"],
+    [sliderClouds, "cloudCoverPercent"],
+    [sliderWindSpeed, "windSpeedMph"],
+    [sliderWindDir, "windDirectionDeg"],
+    [sliderPrecip, "precipitationInches"],
+  ];
+
+  for (const [input, key] of sliderConfigs) {
+    const bounds = MEASUREMENT_BOUNDS[key];
+    input.min = String(bounds.min);
+    input.max = String(bounds.max);
+    input.step = String(bounds.step);
+    input.addEventListener("input", () => {
+      const parsed = Number.parseFloat(input.value);
+      if (Number.isFinite(parsed)) {
+        updateCustomConditions({ [key]: parsed });
+      }
+    });
+  }
+
+  customWeatherCodeSelect.replaceChildren();
+  for (const option of WMO_CONDITION_OPTIONS) {
+    const opt = document.createElement("option");
+    opt.value = String(option.code);
+    opt.textContent = option.label;
+    customWeatherCodeSelect.appendChild(opt);
+  }
+
+  customWeatherCodeSelect.addEventListener("change", () => {
+    const code = Number.parseInt(customWeatherCodeSelect.value, 10);
+    if (Number.isFinite(code)) {
+      updateCustomConditions({ weatherCode: code });
+    }
+  });
+
+  customDayBtn.addEventListener("click", () => {
+    if (!customConditions.isDay) {
+      updateCustomConditions({ isDay: true });
+    }
+  });
+
+  customNightBtn.addEventListener("click", () => {
+    if (customConditions.isDay) {
+      updateCustomConditions({ isDay: false });
+    }
+  });
+
+  savePresetForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const result = saveUserPreset(
+      userPresets,
+      presetNameInput.value,
+      customConditions,
+    );
+    if (!result.ok) {
+      setPresetFeedback(result.error, "error");
+      presetNameInput.focus();
+      return;
+    }
+
+    userPresets = result.presets;
+    selectedPresetId = result.saved.id;
+    saveStoredUserPresets(userPresets);
+    presetNameInput.value = "";
+    setPresetFeedback(
+      result.updated
+        ? `Updated preset "${result.saved.name}".`
+        : `Saved preset "${result.saved.name}".`,
+    );
+    renderCustomView();
+  });
+
+  presetNameInput.addEventListener("input", () => {
+    if (!presetFeedback.classList.contains("hidden")) {
+      setPresetFeedback(null);
+    }
+  });
+
+  copyFromLiveBtn.addEventListener("click", () => {
+    if (!liveWeather) {
+      return;
+    }
+    customConditions = extractCustomConditionsFromWeather(liveWeather);
+    selectedPresetId = null;
+    saveStoredCustomConditions(customConditions);
+    syncCustomInputsFromState();
+    renderCustomView();
+    setPresetFeedback(
+      `Copied live measurements from ${liveWeather.location.city}.`,
+    );
+  });
+
+  syncCustomInputsFromState();
+}
+
 async function loadWeather(rawZip: string): Promise<void> {
   const trimmed = rawZip.trim();
   if (!trimmed) {
@@ -221,28 +666,28 @@ async function loadWeather(rawZip: string): Promise<void> {
 
   try {
     const result = await window.snowglobe.getWeatherByZip(trimmed);
-    if (requestId !== activeRequestId) {
+    if (requestId !== activeRequestId || currentMode !== "live") {
       return;
     }
 
     if (!result.ok) {
       setError(result.error);
-      if (!currentWeather) {
+      if (!liveWeather) {
         emptyState.classList.remove("hidden");
       }
       return;
     }
 
-    currentWeather = result.data;
+    liveWeather = result.data;
     zipInput.value = result.data.location.zip;
     saveStoredZip(result.data.location.zip);
-    renderWeather(result.data);
+    renderWeather(result.data, false);
   } catch {
-    if (requestId !== activeRequestId) {
+    if (requestId !== activeRequestId || currentMode !== "live") {
       return;
     }
     setError("Something went wrong while fetching weather data.");
-    if (!currentWeather) {
+    if (!liveWeather) {
       emptyState.classList.remove("hidden");
     }
   } finally {
@@ -252,19 +697,88 @@ async function loadWeather(rawZip: string): Promise<void> {
   }
 }
 
+function applyMode(mode: WeatherMode, fetchIfNeeded = true): void {
+  currentMode = mode;
+  saveStoredMode(mode);
+  renderModeButtons();
+
+  if (mode === "custom") {
+    activeRequestId += 1;
+    setLoading(false);
+    setError(null);
+
+    headerSubtitle.textContent = "Custom simulated conditions";
+    appFooter.textContent =
+      "Custom conditions mode · Local simulation (no API requests)";
+    zipForm.classList.add("hidden");
+    zipForm.classList.remove("flex");
+    emptyState.classList.add("hidden");
+    loadingState.classList.add("hidden");
+    refreshBtn.classList.add("hidden");
+    refreshBtn.classList.remove("inline-flex");
+    customModeBadge.classList.remove("hidden");
+    customPanel.classList.remove("hidden");
+
+    syncCustomInputsFromState();
+    renderCustomView();
+    return;
+  }
+
+  headerSubtitle.textContent = "Local conditions by ZIP code";
+  appFooter.textContent =
+    "Weather data provided by Open-Meteo · No API key required";
+  zipForm.classList.remove("hidden");
+  zipForm.classList.add("flex");
+  refreshBtn.classList.remove("hidden");
+  refreshBtn.classList.add("inline-flex");
+  customModeBadge.classList.add("hidden");
+  customPanel.classList.add("hidden");
+  setPresetFeedback(null);
+
+  if (liveWeather) {
+    renderWeather(liveWeather, false);
+    return;
+  }
+
+  const candidateZip = zipInput.value.trim() || loadStoredZip();
+  if (candidateZip && fetchIfNeeded) {
+    zipInput.value = candidateZip;
+    void loadWeather(candidateZip);
+    return;
+  }
+
+  weatherCard.classList.add("hidden");
+  loadingState.classList.add("hidden");
+  emptyState.classList.remove("hidden");
+  setBackgroundCategory(null);
+  zipInput.focus();
+}
+
 zipForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (isLoading) {
+  if (isLoading || currentMode !== "live") {
     return;
   }
   void loadWeather(zipInput.value);
 });
 
 refreshBtn.addEventListener("click", () => {
-  if (isLoading || !currentWeather) {
+  if (isLoading || currentMode !== "live" || !liveWeather) {
     return;
   }
-  void loadWeather(currentWeather.location.zip);
+  void loadWeather(liveWeather.location.zip);
+});
+
+modeLiveBtn.addEventListener("click", () => {
+  if (currentMode !== "live") {
+    applyMode("live");
+  }
+});
+
+modeCustomBtn.addEventListener("click", () => {
+  if (currentMode !== "custom") {
+    applyMode("custom");
+  }
 });
 
 const setUnit = (unit: TemperatureUnit): void => {
@@ -274,8 +788,10 @@ const setUnit = (unit: TemperatureUnit): void => {
   currentUnit = unit;
   saveStoredUnit(unit);
   renderUnitButtons();
-  if (currentWeather) {
-    renderWeather(currentWeather);
+  if (currentMode === "custom") {
+    renderCustomView();
+  } else if (liveWeather) {
+    renderWeather(liveWeather, false);
   }
 };
 
@@ -292,12 +808,12 @@ document.querySelectorAll<HTMLButtonElement>("[data-sample-zip]").forEach((btn) 
   });
 });
 
+initCustomControls();
 renderUnitButtons();
 
 const savedZip = loadStoredZip();
 if (savedZip) {
   zipInput.value = savedZip;
-  void loadWeather(savedZip);
-} else {
-  zipInput.focus();
 }
+
+applyMode(currentMode);

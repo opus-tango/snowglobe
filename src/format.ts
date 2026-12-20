@@ -48,7 +48,8 @@ export function formatLocationTitle(
   state: string,
   zip: string,
 ): string {
-  return state ? `${city}, ${state} ${zip}` : `${city} ${zip}`;
+  const base = state ? `${city}, ${state}` : city;
+  return zip ? `${base} ${zip}` : base;
 }
 
 export function formatTempSummary(

@@ -1,5 +1,9 @@
 export type TemperatureUnit = "F" | "C";
 
+export type WeatherMode = "live" | "custom";
+
+export type SeasonTag = "spring" | "summer" | "autumn" | "winter";
+
 export type WeatherCategory =
   | "clear-day"
   | "clear-night"
@@ -11,6 +15,28 @@ export type WeatherCategory =
   | "rain"
   | "snow"
   | "thunderstorm";
+
+export interface CustomConditionsInput {
+  temperatureF: number;
+  feelsLikeF: number;
+  highF: number;
+  lowF: number;
+  humidityPercent: number;
+  windSpeedMph: number;
+  windDirectionDeg: number;
+  cloudCoverPercent: number;
+  precipitationInches: number;
+  weatherCode: number;
+  isDay: boolean;
+}
+
+export interface ConditionPreset {
+  id: string;
+  name: string;
+  builtIn: boolean;
+  season?: SeasonTag;
+  conditions: CustomConditionsInput;
+}
 
 export interface WeatherLocation {
   zip: string;

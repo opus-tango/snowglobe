@@ -9,7 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const createWindow = (): void => {
   const win = new BrowserWindow({
     width: 720,
-    height: 680,
+    height: 780,
     minWidth: 460,
     minHeight: 540,
     backgroundColor: "#020617",

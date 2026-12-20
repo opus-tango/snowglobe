@@ -86,12 +86,13 @@ describe("formatObservationTime", () => {
 });
 
 describe("formatLocationTitle", () => {
-  it("includes state when present and omits comma when absent", () => {
+  it("includes state when present and omits comma or zip when absent", () => {
     assert.equal(
       formatLocationTitle("New York City", "NY", "10001"),
       "New York City, NY 10001",
     );
     assert.equal(formatLocationTitle("Someplace", "", "12345"), "Someplace 12345");
+    assert.equal(formatLocationTitle("Custom Conditions", "", ""), "Custom Conditions");
   });
 });
 
